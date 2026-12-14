@@ -1,5 +1,7 @@
 import ModulePlaceholder from "../components/project-specific/ModulePlaceholder";
 import InstructorDashboard from "../pages/learning/InstructorDashboard";
+import CourseContent from "../pages/learning/CourseContent";
+import CourseContentForm from "../pages/learning/CourseContentForm";
 
 export const learningAdminRoutes = [
   {
@@ -27,14 +29,31 @@ export const learningInstructorRoutes = [
     ),
   },
   {
-    path: "modules-lessons",
+    path: "my-courses",
     element: (
       <ModulePlaceholder
-        taskId="FE-12 & FE-13"
+        taskId="FE-11"
         owner="Yuwantha"
-        title="Modules & Lessons Management"
+        title="My Assigned Courses"
       />
     ),
+  },
+  { path: "modules-lessons", element: <CourseContent /> },
+  {
+    path: "modules-lessons/modules/new",
+    element: <CourseContentForm kind="module" />,
+  },
+  {
+    path: "modules-lessons/modules/:moduleId/edit",
+    element: <CourseContentForm kind="module" editing />,
+  },
+  {
+    path: "modules-lessons/lessons/new",
+    element: <CourseContentForm kind="lesson" />,
+  },
+  {
+    path: "modules-lessons/modules/:moduleId/lessons/:lessonId/edit",
+    element: <CourseContentForm kind="lesson" editing />,
   },
   {
     path: "materials",
