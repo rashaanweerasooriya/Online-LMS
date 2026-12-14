@@ -1,0 +1,144 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Lock, ShieldCheck, ArrowLeft } from 'lucide-react';
+import AuthLayout from '../../layouts/AuthLayout';
+
+export default function ForgotPassword() {
+  const navigate = useNavigate();
+  const [step, setStep] = useState('EMAIL');
+  const [email, setEmail] = useState('');
+  const [code, setCode] = useState(['', '', '', '', '', '']);
+  const [error, setError] = useState('');
+
+  const handleSendCode = (e) => {
+    e.preventDefault();
+    if (!email.trim()) {
+      setError('Please enter your registered email address.');
+      return;
+    }
+    setError('');
+    setStep('CODE');
+  };
+
+  const handleDigit = (idx, value) => {
+    const clean = value.replace(/\D/g, '').slice(-1);
+    const next = [...code];
+    next[idx] = clean;
+    setCode(next);
+  };
+
+  const handleVerifyCode = (e) => {
+    e.preventDefault();
+    if (code.join('').length < 6) {
+      setError('Please enter the 6-digit password reset code.');
+      return;
+    }
+    navigate('/reset-password', { state: { email } });
+  };
+
+  return (
+    <AuthLayout
+      title={step === 'EMAIL' ? 'Secure Account Recovery' : 'Check Your Inbox'}
+      description={
+        step === 'EMAIL'
+          ? 'Enter your registered email address and we will send a secure verification code to help you regain access.'
+          : 'Enter the one-time password reset code sent to your email address before creating a new password.'
+      }
+    >
+      <section className="w-full max-w-[460px] bg-white border border-[#E2E8F0] rounded-[10px] p-9 shadow-sm">
+        {step === 'EMAIL' ? (
+          <>
+            <div className="w-[52px] h-[52px] rounded-[12px] bg-[#DBEAFE] text-[#2563EB] flex items-center justify-center mb-5">
+              <Lock className="w-6 h-6" />
+            </div>
+            <h1 className="text-[24px] font-semibold text-[#0F172A] mb-2">Forgot Password?</h1>
+            <p className="text-[14px] text-[#64748B] mb-6">
+              Enter the email address associated with your account and we&apos;ll send a verification code.
+            </p>
+            {error && (
+              <p className="text-[13px] text-[#DC2626] bg-[#FEE2E2] rounded-[6px] py-2 px-3 mb-4">
+                {error}
+              </p>
+            )}
+            <form onSubmit={handleSendCode} className="space-y-5">
+              <div>
+                <label className="block text-[13px] font-medium text-[#334155] mb-1.5">
+                  Email Address
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Enter your registered email"
+                  className="w-full h-[42px] px-3 border border-[#CBD5E1] rounded-[6px] text-[14px] text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]"
+                />
+              </div>
+              <button
+                type="submit"
+                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium cursor-pointer"
+              >
+                Send Verification Code
+              </button>
+            </form>
+          </>
+        ) : (
+          <div className="text-center">
+            <div className="w-14 h-14 rounded-[12px] bg-[#DBEAFE] text-[#2563EB] flex items-center justify-center mx-auto mb-5">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <h1 className="text-[24px] font-semibold text-[#0F172A] mb-2">Check your email</h1>
+            <p className="text-[14px] text-[#64748B] mb-3">
+              Enter the 6-digit password reset code sent to:
+            </p>
+            <div className="inline-flex items-center gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-[#0F172A] mb-6">
+              <span>{email}</span>
+              <button
+                type="button"
+                onClick={() => setStep('EMAIL')}
+                className="text-[#2563EB] text-[12px] hover:underline cursor-pointer"
+              >
+                Change
+              </button>
+            </div>
+            {error && (
+              <p className="text-[13px] text-[#DC2626] bg-[#FEE2E2] rounded-[6px] py-2 px-3 mb-4">
+                {error}
+              </p>
+            )}
+            <form onSubmit={handleVerifyCode}>
+              <div className="grid grid-cols-6 gap-2.5 mb-6">
+                {code.map((digit, idx) => (
+                  <input
+                    key={idx}
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={1}
+                    value={digit}
+                    onChange={(e) => handleDigit(idx, e.target.value)}
+                    placeholder="•"
+                    className="h-[50px] w-full border border-[#CBD5E1] rounded-[6px] text-center text-[20px] font-semibold text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]"
+                  />
+                ))}
+              </div>
+              <button
+                type="submit"
+                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium cursor-pointer"
+              >
+                Verify &amp; Continue
+              </button>
+            </form>
+          </div>
+        )}
+
+        <div className="text-center mt-5">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 text-[13px] font-medium text-[#334155] hover:text-[#2563EB]"
+          >
+            <ArrowLeft className="w-4 h-4" /> Back to Login
+          </Link>
+        </div>
+      </section>
+    </AuthLayout>
+  );
+}
