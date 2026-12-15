@@ -1,0 +1,76 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../lib/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model Student {
+  studentId   Int      @id @default(autoincrement())
+  studentName String
+  email       String   @unique
+  course      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Quiz {
+  quizId       Int        @id @default(autoincrement())
+  title        String
+  description  String?    @db.Text
+  instructions String?    @db.Text
+  durationMins Int        @default(30)
+  totalMarks   Int        @default(0)
+  isPublished  Boolean    @default(false)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  questions    Question[]
+}
+
+model Question {
+  questionId   Int          @id @default(autoincrement())
+  quizId       Int
+  quiz         Quiz         @relation(fields: [quizId], references: [quizId], onDelete: Cascade)
+  questionText String       @db.Text
+  type         String       @default("MCQ")
+  marks        Int          @default(1)
+  order        Int          @default(0)
+  options      QuizOption[]
+  createdAt    DateTime     @default(now())
+}
+
+model QuizOption {
+  optionId   Int      @id @default(autoincrement())
+  questionId Int
+  question   Question @relation(fields: [questionId], references: [questionId], onDelete: Cascade)
+  optionText String
+  isCorrect  Boolean  @default(false)
+}
+
+model Assignment {
+  assignmentId Int                    @id @default(autoincrement())
+  title        String
+  description  String?                @db.Text
+  instructions String?                @db.Text
+  deadline     DateTime
+  maxMarks     Int                    @default(100)
+  isPublished  Boolean                @default(false)
+  createdAt    DateTime               @default(now())
+  updatedAt    DateTime               @updatedAt
+  submissions  AssignmentSubmission[]
+}
+
+model AssignmentSubmission {
+  submissionId Int        @id @default(autoincrement())
+  assignmentId Int
+  assignment   Assignment @relation(fields: [assignmentId], references: [assignmentId], onDelete: Cascade)
+  studentId    Int
+  textAnswer   String?    @db.Text
+  fileUrl      String?
+  submittedAt  DateTime   @default(now())
+  marks        Int?
+  feedback     String?    @db.Text
+  status       String     @default("SUBMITTED")
+}
