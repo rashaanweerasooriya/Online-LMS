@@ -2,6 +2,11 @@ import ModulePlaceholder from "../components/project-specific/ModulePlaceholder"
 import InstructorDashboard from "../pages/learning/InstructorDashboard";
 import CourseContent from "../pages/learning/CourseContent";
 import CourseContentForm from "../pages/learning/CourseContentForm";
+import LearningMaterials from "../pages/learning/LearningMaterials";
+import LearningMaterialForm from "../pages/learning/LearningMaterialForm";
+import LiveClasses from "../pages/learning/LiveClasses";
+import LiveClassForm from "../pages/learning/LiveClassForm";
+import InstructorAttendance from "../pages/learning/InstructorAttendance";
 
 export const learningAdminRoutes = [
   {
@@ -18,16 +23,6 @@ export const learningAdminRoutes = [
 
 export const learningInstructorRoutes = [
   { path: "dashboard", element: <InstructorDashboard /> },
-  {
-    path: "my-courses",
-    element: (
-      <ModulePlaceholder
-        taskId="FE-11"
-        owner="Yuwantha"
-        title="My Assigned Courses"
-      />
-    ),
-  },
   {
     path: "my-courses",
     element: (
@@ -55,36 +50,13 @@ export const learningInstructorRoutes = [
     path: "modules-lessons/modules/:moduleId/lessons/:lessonId/edit",
     element: <CourseContentForm kind="lesson" editing />,
   },
-  {
-    path: "materials",
-    element: (
-      <ModulePlaceholder
-        taskId="FE-14"
-        owner="Yuwantha"
-        title="Learning Material Management"
-      />
-    ),
-  },
-  {
-    path: "live-classes",
-    element: (
-      <ModulePlaceholder
-        taskId="FE-19"
-        owner="Yuwantha"
-        title="Live Class Interface (Instructor)"
-      />
-    ),
-  },
-  {
-    path: "attendance",
-    element: (
-      <ModulePlaceholder
-        taskId="FE-20"
-        owner="Yuwantha"
-        title="Attendance Management"
-      />
-    ),
-  },
+  { path: "materials", element: <LearningMaterials /> },
+  { path: "materials/upload", element: <LearningMaterialForm /> },
+  { path: "materials/:materialId/edit", element: <LearningMaterialForm /> },
+  { path: "live-classes", element: <LiveClasses /> },
+  { path: "live-classes/schedule", element: <LiveClassForm /> },
+  { path: "live-classes/:classId/edit", element: <LiveClassForm /> },
+  { path: "attendance", element: <InstructorAttendance /> },
 ];
 
 export const learningStudentRoutes = [
