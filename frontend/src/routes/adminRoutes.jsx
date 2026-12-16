@@ -1,9 +1,16 @@
 import ModulePlaceholder from '../components/project-specific/ModulePlaceholder';
 import AdminDashboard from '../pages/admin/AdminDashboard';
+import UserManagement from '../pages/admin/UserManagement';
+import AddUser from '../pages/admin/AddUser';
+import EditUser from '../pages/admin/EditUser';
+import UserDetails from '../pages/admin/UserDetails';
 
 export const adminRoutes = [
   { path: 'dashboard', element: <AdminDashboard /> },
-  { path: 'users', element: <ModulePlaceholder taskId="FE-04" owner="Rashaan" title="User Management" /> },
+  { path: 'users', element: <UserManagement /> },
+  { path: 'users/add', element: <AddUser /> },
+  { path: 'users/:id/edit', element: <EditUser /> },
+  { path: 'users/:id', element: <UserDetails /> },
   { path: 'organizations', element: <ModulePlaceholder taskId="FE-05" owner="Rashaan" title="Organization Management" /> },
   { path: 'courses', element: <ModulePlaceholder taskId="FE-06 & FE-08" owner="Rashaan" title="Course Management & Instructor Assignment" /> },
   { path: 'categories', element: <ModulePlaceholder taskId="FE-07" owner="Rashaan" title="Category Management" /> },
