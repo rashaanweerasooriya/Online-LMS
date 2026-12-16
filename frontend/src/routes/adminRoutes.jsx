@@ -8,6 +8,10 @@ import OrganizationManagement from '../pages/admin/OrganizationManagement';
 import AddOrganization from '../pages/admin/AddOrganization';
 import EditOrganization from '../pages/admin/EditOrganization';
 import OrganizationDetails from '../pages/admin/OrganizationDetails';
+import CourseManagement from '../pages/admin/CourseManagement';
+import CreateCourse from '../pages/admin/CreateCourse';
+import EditCourse from '../pages/admin/EditCourse';
+import CourseDetails from '../pages/admin/CourseDetails';
 
 export const adminRoutes = [
   { path: 'dashboard', element: <AdminDashboard /> },
@@ -19,7 +23,10 @@ export const adminRoutes = [
   { path: 'organizations/add', element: <AddOrganization /> },
   { path: 'organizations/:id/edit', element: <EditOrganization /> },
   { path: 'organizations/:id', element: <OrganizationDetails /> },
-  { path: 'courses', element: <ModulePlaceholder taskId="FE-06 & FE-08" owner="Rashaan" title="Course Management & Instructor Assignment" /> },
+  { path: 'courses', element: <CourseManagement /> },
+  { path: 'courses/add', element: <CreateCourse /> },
+  { path: 'courses/:id/edit', element: <EditCourse /> },
+  { path: 'courses/:id', element: <CourseDetails /> },
   { path: 'categories', element: <ModulePlaceholder taskId="FE-07" owner="Rashaan" title="Category Management" /> },
   { path: 'payments', element: <ModulePlaceholder taskId="FE-09" owner="Rashaan" title="Payment Management" /> },
   { path: 'settings', element: <ModulePlaceholder taskId="FE-10" owner="Rashaan" title="System Settings" /> },
