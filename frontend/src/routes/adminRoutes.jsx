@@ -15,6 +15,9 @@ import CourseDetails from '../pages/admin/CourseDetails';
 import CategoryManagement from '../pages/admin/CategoryManagement';
 import AddCategory from '../pages/admin/AddCategory';
 import EditCategory from '../pages/admin/EditCategory';
+import PaymentManagement from '../pages/admin/PaymentManagement';
+import TransactionHistory from '../pages/admin/TransactionHistory';
+import PaymentDetails from '../pages/admin/PaymentDetails';
 
 export const adminRoutes = [
   { path: 'dashboard', element: <AdminDashboard /> },
@@ -33,7 +36,9 @@ export const adminRoutes = [
   { path: 'categories', element: <CategoryManagement /> },
   { path: 'categories/add', element: <AddCategory /> },
   { path: 'categories/:id/edit', element: <EditCategory /> },
-  { path: 'payments', element: <ModulePlaceholder taskId="FE-09" owner="Rashaan" title="Payment Management" /> },
+  { path: 'payments', element: <PaymentManagement /> },
+  { path: 'payments/history', element: <TransactionHistory /> },
+  { path: 'payments/:id', element: <PaymentDetails /> },
   { path: 'settings', element: <ModulePlaceholder taskId="FE-10" owner="Rashaan" title="System Settings" /> },
 ];
 
