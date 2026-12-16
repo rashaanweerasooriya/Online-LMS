@@ -12,6 +12,9 @@ import CourseManagement from '../pages/admin/CourseManagement';
 import CreateCourse from '../pages/admin/CreateCourse';
 import EditCourse from '../pages/admin/EditCourse';
 import CourseDetails from '../pages/admin/CourseDetails';
+import CategoryManagement from '../pages/admin/CategoryManagement';
+import AddCategory from '../pages/admin/AddCategory';
+import EditCategory from '../pages/admin/EditCategory';
 
 export const adminRoutes = [
   { path: 'dashboard', element: <AdminDashboard /> },
@@ -27,7 +30,9 @@ export const adminRoutes = [
   { path: 'courses/add', element: <CreateCourse /> },
   { path: 'courses/:id/edit', element: <EditCourse /> },
   { path: 'courses/:id', element: <CourseDetails /> },
-  { path: 'categories', element: <ModulePlaceholder taskId="FE-07" owner="Rashaan" title="Category Management" /> },
+  { path: 'categories', element: <CategoryManagement /> },
+  { path: 'categories/add', element: <AddCategory /> },
+  { path: 'categories/:id/edit', element: <EditCategory /> },
   { path: 'payments', element: <ModulePlaceholder taskId="FE-09" owner="Rashaan" title="Payment Management" /> },
   { path: 'settings', element: <ModulePlaceholder taskId="FE-10" owner="Rashaan" title="System Settings" /> },
 ];
