@@ -4,6 +4,10 @@ import UserManagement from '../pages/admin/UserManagement';
 import AddUser from '../pages/admin/AddUser';
 import EditUser from '../pages/admin/EditUser';
 import UserDetails from '../pages/admin/UserDetails';
+import OrganizationManagement from '../pages/admin/OrganizationManagement';
+import AddOrganization from '../pages/admin/AddOrganization';
+import EditOrganization from '../pages/admin/EditOrganization';
+import OrganizationDetails from '../pages/admin/OrganizationDetails';
 
 export const adminRoutes = [
   { path: 'dashboard', element: <AdminDashboard /> },
@@ -11,7 +15,10 @@ export const adminRoutes = [
   { path: 'users/add', element: <AddUser /> },
   { path: 'users/:id/edit', element: <EditUser /> },
   { path: 'users/:id', element: <UserDetails /> },
-  { path: 'organizations', element: <ModulePlaceholder taskId="FE-05" owner="Rashaan" title="Organization Management" /> },
+  { path: 'organizations', element: <OrganizationManagement /> },
+  { path: 'organizations/add', element: <AddOrganization /> },
+  { path: 'organizations/:id/edit', element: <EditOrganization /> },
+  { path: 'organizations/:id', element: <OrganizationDetails /> },
   { path: 'courses', element: <ModulePlaceholder taskId="FE-06 & FE-08" owner="Rashaan" title="Course Management & Instructor Assignment" /> },
   { path: 'categories', element: <ModulePlaceholder taskId="FE-07" owner="Rashaan" title="Category Management" /> },
   { path: 'payments', element: <ModulePlaceholder taskId="FE-09" owner="Rashaan" title="Payment Management" /> },
