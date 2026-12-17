@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, ShieldCheck, ArrowLeft } from 'lucide-react';
 import AuthLayout from '../../layouts/AuthLayout';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
+  const inputRefs = useRef([]);
+
   const [step, setStep] = useState('EMAIL');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState(['', '', '', '', '', '']);
@@ -17,6 +19,7 @@ export default function ForgotPassword() {
       return;
     }
     setError('');
+    setCode(['', '', '', '', '', '']);
     setStep('CODE');
   };
 
@@ -25,6 +28,40 @@ export default function ForgotPassword() {
     const next = [...code];
     next[idx] = clean;
     setCode(next);
+    if (error) setError('');
+
+    if (clean && idx < 5) {
+      inputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handleKeyDown = (idx, e) => {
+    if (e.key === 'Backspace' && !code[idx] && idx > 0) {
+      inputRefs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowLeft' && idx > 0) {
+      inputRefs.current[idx - 1]?.focus();
+    } else if (e.key === 'ArrowRight' && idx < 5) {
+      inputRefs.current[idx + 1]?.focus();
+    }
+  };
+
+  const handlePaste = (e) => {
+    e.preventDefault();
+    const pasted = e.clipboardData
+      .getData('text')
+      .replace(/\D/g, '')
+      .slice(0, 6);
+    if (!pasted) return;
+
+    const next = ['', '', '', '', '', ''];
+    for (let i = 0; i < pasted.length; i += 1) {
+      next[i] = pasted[i];
+    }
+    setCode(next);
+    if (error) setError('');
+
+    const focusIdx = Math.min(pasted.length, 5);
+    inputRefs.current[focusIdx]?.focus();
   };
 
   const handleVerifyCode = (e) => {
@@ -106,15 +143,20 @@ export default function ForgotPassword() {
               </p>
             )}
             <form onSubmit={handleVerifyCode}>
-              <div className="grid grid-cols-6 gap-2.5 mb-6">
+              <div className="grid grid-cols-6 gap-2.5 mb-6" onPaste={handlePaste}>
                 {code.map((digit, idx) => (
                   <input
                     key={idx}
+                    ref={(el) => {
+                      inputRefs.current[idx] = el;
+                    }}
                     type="text"
                     inputMode="numeric"
+                    autoFocus={idx === 0}
                     maxLength={1}
                     value={digit}
                     onChange={(e) => handleDigit(idx, e.target.value)}
+                    onKeyDown={(e) => handleKeyDown(idx, e)}
                     placeholder="•"
                     className="h-[50px] w-full border border-[#CBD5E1] rounded-[6px] text-center text-[20px] font-semibold text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]"
                   />
