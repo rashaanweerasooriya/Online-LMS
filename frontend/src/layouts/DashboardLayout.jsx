@@ -29,6 +29,7 @@ import {
   Award,
   LogOut,
   ChevronDown,
+  Play,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import NotificationDropdown from "../components/project-specific/NotificationDropdown";
@@ -210,6 +211,9 @@ const ROLE_CONFIG = {
         pageTitle: "Course Catalogue",
         to: "/student/catalogue",
         icon: Search,
+        subPages: [
+          { path: "/student/catalogue/:courseId", title: "Course Details" },
+        ],
       },
       {
         label: "My Courses",
@@ -230,10 +234,22 @@ const ROLE_CONFIG = {
         icon: FileText,
       },
       {
+        label: "Enrollments",
+        pageTitle: "Enrollments",
+        to: "/student/enrollments",
+        icon: CheckSquare,
+      },
+      {
         label: "Live Classes",
         pageTitle: "Live Classes",
         to: "/student/live-classes",
         icon: Video,
+      },
+      {
+        label: "Lesson Viewer",
+        pageTitle: "Lesson Viewer",
+        to: "/student/lesson-viewer",
+        icon: Play,
       },
       {
         label: "Discussion Forum",
@@ -284,7 +300,6 @@ export default function DashboardLayout({ role = "ADMIN" }) {
         setMenuOpen(false);
       }
     };
-
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
@@ -315,6 +330,7 @@ export default function DashboardLayout({ role = "ADMIN" }) {
 
   return (
     <div className="min-h-screen flex bg-[#F8FAFC] text-[#334155]">
+      {/* Standard 250px Sidebar */}
       <aside className="w-[250px] shrink-0 bg-white border-r border-[#E2E8F0] flex flex-col justify-between">
         <div>
           <div className="h-[70px] px-5 flex items-center gap-2.5 border-b border-[#E2E8F0]">
@@ -351,6 +367,7 @@ export default function DashboardLayout({ role = "ADMIN" }) {
           </nav>
         </div>
 
+        {/* Bottom Profile & Logout */}
         <div className="px-4 py-3.5 border-t border-[#E2E8F0] flex items-center justify-between">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-[34px] h-[34px] rounded-full bg-[#DBEAFE] text-[#1D4ED8] text-[12px] font-semibold flex items-center justify-center shrink-0">
@@ -365,7 +382,6 @@ export default function DashboardLayout({ role = "ADMIN" }) {
               </span>
             </div>
           </div>
-
           <button
             type="button"
             onClick={handleLogout}
@@ -377,7 +393,9 @@ export default function DashboardLayout({ role = "ADMIN" }) {
         </div>
       </aside>
 
+      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
+        {/* Standard 70px Top Navbar */}
         <header className="h-[70px] bg-white border-b border-[#E2E8F0] px-6 flex items-center justify-between gap-4">
           <div className="min-w-0">
             <div className="text-[12px] text-[#64748B] leading-tight">
@@ -389,6 +407,7 @@ export default function DashboardLayout({ role = "ADMIN" }) {
             </h1>
           </div>
 
+          {/* Centered Search Bar */}
           <div className="relative w-full max-w-[360px]">
             <Search className="w-4 h-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
             <input
@@ -398,6 +417,7 @@ export default function DashboardLayout({ role = "ADMIN" }) {
             />
           </div>
 
+          {/* Right Notifications Dropdown & Profile Menu */}
           <div className="flex items-center gap-3.5">
             <NotificationDropdown role={role} />
 
