@@ -1,4 +1,3 @@
-import ModulePlaceholder from '../components/project-specific/ModulePlaceholder';
 import AdminDashboard from '../pages/admin/AdminDashboard';
 import UserManagement from '../pages/admin/UserManagement';
 import AddUser from '../pages/admin/AddUser';
@@ -18,6 +17,8 @@ import EditCategory from '../pages/admin/EditCategory';
 import PaymentManagement from '../pages/admin/PaymentManagement';
 import TransactionHistory from '../pages/admin/TransactionHistory';
 import PaymentDetails from '../pages/admin/PaymentDetails';
+import SystemSettings from '../pages/admin/SystemSettings';
+import StudentPaymentHistory from '../pages/student/StudentPaymentHistory';
 
 export const adminRoutes = [
   { path: 'dashboard', element: <AdminDashboard /> },
@@ -39,9 +40,9 @@ export const adminRoutes = [
   { path: 'payments', element: <PaymentManagement /> },
   { path: 'payments/history', element: <TransactionHistory /> },
   { path: 'payments/:id', element: <PaymentDetails /> },
-  { path: 'settings', element: <ModulePlaceholder taskId="FE-10" owner="Rashaan" title="System Settings" /> },
+  { path: 'settings', element: <SystemSettings /> },
 ];
 
 export const adminStudentRoutes = [
-  { path: 'payments', element: <ModulePlaceholder taskId="FE-09" owner="Rashaan" title="Student Payment History" /> },
+  { path: 'payments', element: <StudentPaymentHistory /> },
 ];

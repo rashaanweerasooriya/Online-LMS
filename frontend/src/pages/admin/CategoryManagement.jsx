@@ -433,25 +433,15 @@ export default function CategoryManagement() {
           <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-6 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full ${
-                    deleteTarget.coursesCount > 0
-                      ? 'bg-amber-50 text-amber-600'
-                      : 'bg-red-50 text-red-600'
-                  }`}
-                >
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600">
                   <AlertTriangle className="h-5 w-5" />
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">
-                    {deleteTarget.coursesCount > 0
-                      ? 'Category Has Linked Courses'
-                      : 'Delete Category'}
+                    Delete Category
                   </h3>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {deleteTarget.coursesCount > 0
-                      ? 'Reassignment required before deletion.'
-                      : 'This action cannot be undone.'}
+                    This action cannot be undone.
                   </p>
                 </div>
               </div>
@@ -464,21 +454,17 @@ export default function CategoryManagement() {
               </button>
             </div>
 
-            {deleteTarget.coursesCount > 0 ? (
-              <p className="mt-4 text-sm text-slate-600">
-                <span className="font-semibold text-slate-900">
-                  {deleteTarget.coursesCount} courses
-                </span>{' '}
-                are currently assigned to{' '}
-                <span className="font-semibold text-slate-900">{deleteTarget.name}</span>.
-                Reassign them to another category first, or edit the category to toggle its
-                status off.
-              </p>
-            ) : (
-              <p className="mt-4 text-sm text-slate-600">
-                Are you sure you want to permanently delete{' '}
-                <span className="font-semibold text-slate-900">{deleteTarget.name}</span>{' '}
-                (<span className="font-mono text-xs">/{deleteTarget.slug}</span>)?
+            <p className="mt-4 text-sm text-slate-600">
+              Are you sure you want to permanently delete{' '}
+              <span className="font-semibold text-slate-900">{deleteTarget.name}</span>{' '}
+              (<span className="font-mono text-xs">/{deleteTarget.slug}</span>)?
+            </p>
+
+            {deleteTarget.coursesCount > 0 && (
+              <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                Note: This category currently has{' '}
+                <span className="font-semibold">{deleteTarget.coursesCount}</span> linked{' '}
+                {deleteTarget.coursesCount === 1 ? 'course' : 'courses'}.
               </p>
             )}
 
@@ -495,31 +481,16 @@ export default function CategoryManagement() {
                 onClick={() => setDeleteTarget(null)}
                 className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 hover:bg-slate-50"
               >
-                {deleteTarget.coursesCount > 0 ? 'Close' : 'Cancel'}
+                Cancel
               </button>
-
-              {deleteTarget.coursesCount > 0 ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const targetId = deleteTarget.id;
-                    setDeleteTarget(null);
-                    navigate(`/admin/categories/${targetId}/edit`);
-                  }}
-                  className="h-9 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700"
-                >
-                  Edit Category
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={handleConfirmDelete}
-                  className="h-9 rounded-lg bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
-                >
-                  {deleting ? 'Deleting...' : 'Delete Category'}
-                </button>
-              )}
+              <button
+                type="button"
+                disabled={deleting}
+                onClick={handleConfirmDelete}
+                className="h-9 rounded-lg bg-red-600 px-4 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+              >
+                {deleting ? 'Deleting...' : 'Delete Category'}
+              </button>
             </div>
           </div>
         </div>
