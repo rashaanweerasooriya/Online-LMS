@@ -361,11 +361,6 @@ const categoryService = {
     } catch {
       const target = MOCK_CATEGORIES.find((c) => String(c.id) === String(id));
       if (!target) throw new Error('Category not found.');
-      if (target.coursesCount > 0) {
-        throw new Error(
-          `Cannot delete "${target.name}" while ${target.coursesCount} courses are linked. Reassign courses or deactivate the category instead.`
-        );
-      }
       MOCK_CATEGORIES = MOCK_CATEGORIES.filter((c) => String(c.id) !== String(id));
       return { success: true };
     }
