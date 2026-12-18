@@ -7,6 +7,10 @@ import LearningMaterialForm from "../pages/learning/LearningMaterialForm";
 import LiveClasses from "../pages/learning/LiveClasses";
 import LiveClassForm from "../pages/learning/LiveClassForm";
 import InstructorAttendance from "../pages/learning/InstructorAttendance";
+import StudentCourseCatalogue from "../pages/learning/StudentCourseCatalogue";
+import StudentCourseDetails from "../pages/learning/StudentCourseDetails";
+import StudentEnrollments from "../pages/learning/StudentEnrollments";
+import StudentLessonViewer from "../pages/learning/StudentLessonViewer";
 
 export const learningAdminRoutes = [
   {
@@ -60,26 +64,9 @@ export const learningInstructorRoutes = [
 ];
 
 export const learningStudentRoutes = [
-  {
-    path: "catalogue",
-    element: (
-      <ModulePlaceholder
-        taskId="FE-15"
-        owner="Yuwantha"
-        title="Student Course Catalogue"
-      />
-    ),
-  },
-  {
-    path: "enrollments",
-    element: (
-      <ModulePlaceholder
-        taskId="FE-16"
-        owner="Yuwantha"
-        title="Enrollment Requests & Status"
-      />
-    ),
-  },
+  { path: "catalogue", element: <StudentCourseCatalogue /> },
+  { path: "catalogue/:courseId", element: <StudentCourseDetails /> },
+  { path: "enrollments", element: <StudentEnrollments /> },
   {
     path: "my-courses",
     element: (
@@ -90,6 +77,7 @@ export const learningStudentRoutes = [
       />
     ),
   },
+  { path: "lesson-viewer", element: <StudentLessonViewer /> },
   {
     path: "live-classes",
     element: (
