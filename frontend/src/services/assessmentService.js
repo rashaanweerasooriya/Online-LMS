@@ -26,6 +26,15 @@ export const assignmentApi = {
   studentSubmissions: (studentId) => api.get(`/submissions/student/${studentId}`),
   progress: (studentId) => api.get(`/students/${studentId}/progress`),
 };
+
+export const attemptApi = {
+  start: (quizId, studentId) => api.post(`/quizzes/${quizId}/start`, { studentId }),
+  save: (attemptId, answers) => api.put(`/attempts/${attemptId}/save`, { answers }),
+  submit: (attemptId, answers) => api.post(`/attempts/${attemptId}/submit`, { answers }),
+  result: (attemptId) => api.get(`/attempts/${attemptId}/result`),
+  listByStudent: (studentId) => api.get(`/students/${studentId}/attempts`),
+};
+
 export const notificationApi = {
   list: (type) => api.get(`/notifications${type && type !== 'ALL' ? `?type=${type}` : ''}`),
   unreadCount: () => api.get('/notifications/unread/count'),
@@ -48,4 +57,41 @@ export const announcementApi = {
   update: (id, data) => api.put(`/announcements/${id}`, data),
   remove: (id) => api.delete(`/announcements/${id}`),
   togglePublish: (id) => api.patch(`/announcements/${id}/publish`),
+};
+
+export const discussionApi = {
+  listTopics: (params = {}) => {
+    const q = new URLSearchParams();
+    if (params.search) q.append("search", params.search);
+    if (params.courseId) q.append("courseId", params.courseId);
+    const qs = q.toString();
+    return api.get(`/discussions/topics${qs ? `?${qs}` : ""}`);
+  },
+  getTopic: (id) => api.get(`/discussions/topics/${id}`),
+  createTopic: (data) => api.post("/discussions/topics", data),
+  updateTopic: (id, data) => api.put(`/discussions/topics/${id}`, data),
+  deleteTopic: (id) => api.delete(`/discussions/topics/${id}`),
+  addComment: (topicId, data) => api.post(`/discussions/topics/${topicId}/comments`, data),
+  updateComment: (commentId, data) => api.put(`/discussions/comments/${commentId}`, data),
+  deleteComment: (commentId) => api.delete(`/discussions/comments/${commentId}`),
+};
+
+export const certificateApi = {
+  list: () => api.get('/certificates'),
+  get: (id) => api.get(`/certificates/${id}`),
+  create: (data) => api.post('/certificates', data),
+  remove: (id) => api.delete(`/certificates/${id}`),
+  verify: (code) => api.get(`/certificates/verify/${code}`),
+};
+
+export const reportApi = {
+  analytics: () => api.get('/reports/analytics'),
+  students: () => api.get('/reports/students'),
+  quizzes: () => api.get('/reports/quizzes'),
+  assignments: () => api.get('/reports/assignments'),
+};
+
+export const progressApi = {
+  performance: (studentId) => api.get(`/students/${studentId}/performance`),
+  progress: (studentId) => api.get(`/students/${studentId}/progress`),
 };

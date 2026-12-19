@@ -1,4 +1,4 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import Select from '../../components/common/Select'
 import Checkbox from '../../components/common/Checkbox'
 import RadioButton from '../../components/common/RadioButton'
@@ -45,23 +45,23 @@ function PreviewLabel({ children }) {
 }
 
 export default function Components05To08() {
-  // 05 – Selection state
+  // 05 â€“ Selection state
   const [department, setDepartment] = useState('')
   const [role, setRole] = useState('editor')
   const [permissions, setPermissions] = useState({ emailAlerts: true, auditLog: false, terms: false })
   const [plan, setPlan] = useState('standard')
   const [toggles, setToggles] = useState({ notifications: true, autoApprove: false })
 
-  // 06 – Date and Time state
+  // 06 â€“ Date and Time state
   const [appointmentDate, setAppointmentDate] = useState('2026-12-15')
   const [dateRange, setDateRange] = useState({ startDate: '2026-12-11', endDate: '2026-12-18' })
   const [appointmentTime, setAppointmentTime] = useState('09:30')
 
-  // 07 – Text Fields state
+  // 07 â€“ Text Fields state
   const [notes, setNotes] = useState('')
   const [summary, setSummary] = useState('Quarterly review completed and approved by team lead.')
 
-  // 08 – Status state
+  // 08 â€“ Status state
   const [badgeStatus, setBadgeStatus] = useState('success')
   const [badgeLabel, setBadgeLabel] = useState('Active')
 
@@ -71,7 +71,7 @@ export default function Components05To08() {
 
   return (
     <div className="grid gap-5 lg:grid-cols-2">
-      {/* 05 – Selection */}
+      {/* 05 â€“ Selection */}
       <PreviewCard
         number="05"
         title="Selection"
@@ -197,7 +197,7 @@ export default function Components05To08() {
         </div>
       </PreviewCard>
 
-      {/* 06 – Date and Time */}
+      {/* 06 â€“ Date and Time */}
       <PreviewCard
         number="06"
         title="Date and time"
@@ -253,7 +253,7 @@ export default function Components05To08() {
         </div>
       </PreviewCard>
 
-      {/* 07 – Text Fields */}
+      {/* 07 â€“ Text Fields */}
       <PreviewCard
         number="07"
         title="Text fields"
@@ -290,7 +290,7 @@ export default function Components05To08() {
         </div>
       </PreviewCard>
 
-      {/* 08 – Status */}
+      {/* 08 â€“ Status */}
       <PreviewCard
         number="08"
         title="Status"
@@ -363,3 +363,4 @@ export default function Components05To08() {
     </div>
   )
 }
+

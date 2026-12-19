@@ -30,16 +30,6 @@ model Quiz {
   attempts     QuizAttempt[]
 }
 
-model Notification {
-  notificationId Int      @id @default(autoincrement())
-  userId         Int
-  title          String
-  message        String   @db.Text
-  type           String   @default("GENERAL")
-  isRead         Boolean  @default(false)
-  createdAt      DateTime @default(now())
-}
-
 model Question {
   questionId   Int          @id @default(autoincrement())
   quizId       Int
@@ -58,18 +48,6 @@ model QuizOption {
   question   Question @relation(fields: [questionId], references: [questionId], onDelete: Cascade)
   optionText String
   isCorrect  Boolean  @default(false)
-}
-
-model Announcement {
-  announcementId Int       @id @default(autoincrement())
-  title          String
-  message        String    @db.Text
-  courseId       Int?
-  isPublished    Boolean   @default(false)
-  scheduledAt    DateTime?
-  publishedAt    DateTime?
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
 }
 
 model Assignment {
@@ -118,4 +96,59 @@ model QuizAnswer {
   questionId       Int
   selectedOptionId Int?
   isCorrect        Boolean?
+}
+
+model Notification {
+  notificationId Int      @id @default(autoincrement())
+  userId         Int      @default(1)
+  title          String
+  message        String   @db.Text
+  type           String   @default("GENERAL")
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
+}
+
+model Announcement {
+  announcementId Int       @id @default(autoincrement())
+  title          String
+  message        String    @db.Text
+  courseId       Int?
+  isPublished    Boolean   @default(false)
+  scheduledAt    DateTime?
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model Certificate {
+  certificateId   Int      @id @default(autoincrement())
+  certificateCode String   @unique
+  studentId       Int
+  courseName      String
+  studentName     String
+  issuedAt        DateTime @default(now())
+  grade           String?
+  totalMarks      Int?
+}
+
+model DiscussionTopic {
+  topicId   Int                 @id @default(autoincrement())
+  title     String
+  content   String              @db.Text
+  courseId  Int?
+  authorId  Int                 @default(1)
+  authorName String             @default("User")
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  comments  DiscussionComment[]
+}
+
+model DiscussionComment {
+  commentId Int             @id @default(autoincrement())
+  topicId   Int
+  topic     DiscussionTopic @relation(fields: [topicId], references: [topicId], onDelete: Cascade)
+  content   String          @db.Text
+  authorId  Int             @default(1)
+  authorName String         @default("User")
+  createdAt DateTime        @default(now())
 }

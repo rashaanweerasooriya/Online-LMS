@@ -1,4 +1,4 @@
-import { useState } from 'react';
+﻿import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, CheckCircle2, ArrowLeft } from 'lucide-react';
 import AuthLayout from '../../layouts/AuthLayout';
@@ -74,7 +74,7 @@ export default function VerifyEmail() {
                     maxLength={1}
                     value={digit}
                     onChange={(e) => handleDigit(idx, e.target.value)}
-                    placeholder="•"
+                    placeholder="â€¢"
                     className="h-[50px] w-full border border-[#CBD5E1] rounded-[6px] text-center text-[20px] font-semibold text-[#0F172A] focus:outline-none focus:border-[#2563EB] focus:ring-2 focus:ring-[#DBEAFE]"
                   />
                 ))}
@@ -142,3 +142,4 @@ export default function VerifyEmail() {
     </AuthLayout>
   );
 }
+

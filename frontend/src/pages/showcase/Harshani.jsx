@@ -1,4 +1,4 @@
-import '@fontsource-variable/inter'
+﻿import '@fontsource-variable/inter'
 import { useMemo, useState } from 'react'
 import { Info, RotateCcw } from 'lucide-react'
 import Spinner from '../../components/common/Spinner'
@@ -18,7 +18,7 @@ const employeeRows = [
     employee: 'Nimali Jayawardena',
     email: 'nimali.j@dineflow.lk',
     role: 'Restaurant Manager',
-    schedule: 'Morning (07:00 – 15:00)',
+    schedule: 'Morning (07:00 â€“ 15:00)',
     status: 'Active',
   },
   {
@@ -27,7 +27,7 @@ const employeeRows = [
     employee: 'Roshan Silva',
     email: 'roshan.s@dineflow.lk',
     role: 'Chef',
-    schedule: 'Evening (15:00 – 23:00)',
+    schedule: 'Evening (15:00 â€“ 23:00)',
     status: 'Active',
   },
   {
@@ -36,7 +36,7 @@ const employeeRows = [
     employee: 'Tharindu Fernando',
     email: 'tharindu.f@dineflow.lk',
     role: 'Waiter',
-    schedule: 'Morning (07:00 – 15:00)',
+    schedule: 'Morning (07:00 â€“ 15:00)',
     status: 'Active',
   },
   {
@@ -45,7 +45,7 @@ const employeeRows = [
     employee: 'Dilani Mendis',
     email: 'dilani.m@dineflow.lk',
     role: 'Cashier',
-    schedule: 'Evening (15:00 – 23:00)',
+    schedule: 'Evening (15:00 â€“ 23:00)',
     status: 'Active',
   },
   {
@@ -83,20 +83,20 @@ function PreviewLabel({ children }) {
 }
 
 export default function Components13To16() {
-  // 13 – Loading state
+  // 13 â€“ Loading state
   const [spinnerSize, setSpinnerSize] = useState('md')
   const [spinnerVariant, setSpinnerVariant] = useState('primary')
 
-  // 14 – Empty states state
+  // 14 â€“ Empty states state
   const [filteredOut, setFilteredOut] = useState(false)
 
-  // 15 – Tooltip state
+  // 15 â€“ Tooltip state
   const [tooltipPlacement, setTooltipPlacement] = useState('top')
   const [tooltipStatus, setTooltipStatus] = useState(
     'Hover or focus a button to view contextual information.'
   )
 
-  // 16 – Table elements state
+  // 16 â€“ Table elements state
   const [sortBy, setSortBy] = useState('employee')
   const [sortDirection, setSortDirection] = useState('asc')
   const [tableView, setTableView] = useState('data') // 'data' | 'loading' | 'empty'
@@ -133,7 +133,7 @@ export default function Components13To16() {
           <div className="min-w-0">
             <p className="text-body font-medium text-body-text">{row.employee}</p>
             <p className="text-label text-muted">
-              {row.id} • {row.email}
+              {row.id} â€¢ {row.email}
             </p>
           </div>
         </div>
@@ -146,7 +146,7 @@ export default function Components13To16() {
 
   return (
     <div className="grid gap-5 lg:grid-cols-2 [font-family:'Inter_Variable',Inter,ui-sans-serif,system-ui,sans-serif]">
-      {/* 13 – Loading */}
+      {/* 13 â€“ Loading */}
       <PreviewCard
         number="13"
         title="Loading"
@@ -226,7 +226,7 @@ export default function Components13To16() {
         </div>
       </PreviewCard>
 
-      {/* 14 – Empty states */}
+      {/* 14 â€“ Empty states */}
       <PreviewCard
         number="14"
         title="Empty states"
@@ -283,7 +283,7 @@ export default function Components13To16() {
         </div>
       </PreviewCard>
 
-      {/* 15 – Tooltip */}
+      {/* 15 â€“ Tooltip */}
       <PreviewCard
         number="15"
         title="Tooltip"
@@ -351,7 +351,7 @@ export default function Components13To16() {
         </div>
       </PreviewCard>
 
-      {/* 16 – Table elements */}
+      {/* 16 â€“ Table elements */}
       <PreviewCard
         number="16"
         title="Table elements"
