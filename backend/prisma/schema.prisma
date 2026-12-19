@@ -17,16 +17,27 @@ model Student {
 }
 
 model Quiz {
-  quizId       Int        @id @default(autoincrement())
+  quizId       Int           @id @default(autoincrement())
   title        String
-  description  String?    @db.Text
-  instructions String?    @db.Text
-  durationMins Int        @default(30)
-  totalMarks   Int        @default(0)
-  isPublished  Boolean    @default(false)
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  description  String?       @db.Text
+  instructions String?       @db.Text
+  durationMins Int           @default(30)
+  totalMarks   Int           @default(0)
+  isPublished  Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
   questions    Question[]
+  attempts     QuizAttempt[]
+}
+
+model Notification {
+  notificationId Int      @id @default(autoincrement())
+  userId         Int
+  title          String
+  message        String   @db.Text
+  type           String   @default("GENERAL")
+  isRead         Boolean  @default(false)
+  createdAt      DateTime @default(now())
 }
 
 model Question {
@@ -47,6 +58,18 @@ model QuizOption {
   question   Question @relation(fields: [questionId], references: [questionId], onDelete: Cascade)
   optionText String
   isCorrect  Boolean  @default(false)
+}
+
+model Announcement {
+  announcementId Int       @id @default(autoincrement())
+  title          String
+  message        String    @db.Text
+  courseId       Int?
+  isPublished    Boolean   @default(false)
+  scheduledAt    DateTime?
+  publishedAt    DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 model Assignment {
@@ -73,4 +96,26 @@ model AssignmentSubmission {
   marks        Int?
   feedback     String?    @db.Text
   status       String     @default("SUBMITTED")
+}
+
+model QuizAttempt {
+  attemptId   Int          @id @default(autoincrement())
+  quizId      Int
+  quiz        Quiz         @relation(fields: [quizId], references: [quizId], onDelete: Cascade)
+  studentId   Int
+  startedAt   DateTime     @default(now())
+  submittedAt DateTime?
+  score       Int?
+  totalMarks  Int?
+  status      String       @default("IN_PROGRESS")
+  answers     QuizAnswer[]
+}
+
+model QuizAnswer {
+  answerId         Int         @id @default(autoincrement())
+  attemptId        Int
+  attempt          QuizAttempt @relation(fields: [attemptId], references: [attemptId], onDelete: Cascade)
+  questionId       Int
+  selectedOptionId Int?
+  isCorrect        Boolean?
 }

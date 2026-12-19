@@ -1,131 +1,60 @@
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom';
-import { ShieldAlert } from 'lucide-react';
-import DashboardLayout from '../layouts/DashboardLayout';
-import ProtectedRoute from './ProtectedRoute';
-import { useAuth } from '../context/AuthContext';
+﻿import { Routes, Route, Navigate } from 'react-router-dom';
 import Login from '../pages/auth/Login';
 import Register from '../pages/auth/Register';
-import VerifyEmail from '../pages/auth/VerifyEmail';
-import ForgotPassword from '../pages/auth/ForgotPassword';
-import ResetPassword from '../pages/auth/ResetPassword';
-import { adminRoutes, adminStudentRoutes } from './adminRoutes';
-import {
-  learningAdminRoutes,
-  learningInstructorRoutes,
-  learningStudentRoutes,
-} from './learningRoutes';
-import {
-  assessmentAdminRoutes,
-  assessmentInstructorRoutes,
-  assessmentStudentRoutes,
-} from './assessmentRoutes';
+import DashboardLayout from '../layouts/DashboardLayout';
+import AnnouncementList from '../pages/instructor/AnnouncementList';
 
-function RootRedirect() {
-  const { isAuthenticated, user, getDashboardPath } = useAuth();
-  if (isAuthenticated && user?.role) {
-    return <Navigate to={getDashboardPath(user.role)} replace />;
-  }
-  return <Navigate to="/login" replace />;
-}
+// Instructor pages
+import InstructorQuizList from '../pages/instructor/quiz/QuizList';
+import InstructorQuizCreate from '../pages/instructor/quiz/QuizCreate';
+import InstructorQuizEdit from '../pages/instructor/quiz/QuizEdit';
+import QuizQuestionBuilder from '../pages/instructor/quiz/QuizQuestionBuilder';
+import InstructorAssignmentList from '../pages/instructor/assignment/AssignmentList';
+import AssignmentCreate from '../pages/instructor/assignment/AssignmentCreate';
+import SubmissionList from '../pages/instructor/assignment/SubmissionList';
+import SubmissionEvaluate from '../pages/instructor/assignment/SubmissionEvaluate';
 
-function UnauthorizedPage() {
-  const navigate = useNavigate();
-  const { user, getDashboardPath } = useAuth();
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F8FAFC] p-6">
-      <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-8 text-center max-w-md w-full space-y-4 shadow-sm">
-        <div className="w-12 h-12 rounded-full bg-[#FEE2E2] text-[#DC2626] flex items-center justify-center mx-auto">
-          <ShieldAlert className="w-6 h-6" />
-        </div>
-        <h1 className="text-[22px] font-semibold text-[#0F172A]">403 — Access Denied</h1>
-        <p className="text-[14px] text-[#64748B]">
-          Your role (<strong>{user?.role || 'Guest'}</strong>) does not have permission to access
-          this portal.
-        </p>
-        <button
-          type="button"
-          onClick={() => navigate(user ? getDashboardPath(user.role) : '/login')}
-          className="h-[40px] px-5 rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium cursor-pointer"
-        >
-          Go to My Dashboard
-        </button>
-      </div>
-    </div>
-  );
-}
+// Student pages
+import StudentQuizList from '../pages/student/quiz/QuizList';
+import StudentQuizAttempt from '../pages/student/quiz/QuizAttempt';
+import StudentQuizResult from '../pages/student/quiz/QuizResult';
+import StudentAssignmentList from '../pages/student/assignment/AssignmentList';
+import AssignmentSubmit from '../pages/student/assignment/AssignmentSubmit';
+import StudentProgress from '../pages/student/assignment/ProgressDashboard';
+import NotificationList from '../pages/student/NotificationList';
 
 export default function AppRoutes() {
   return (
     <Routes>
-      <Route path="/" element={<RootRedirect />} />
-
-      {/* Public Authentication Routes (FE-01) */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/verify-email" element={<VerifyEmail />} />
-      <Route path="/forgot-password" element={<ForgotPassword />} />
-      <Route path="/reset-password" element={<ResetPassword />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
 
-      {/* Protected Admin Portal */}
-      <Route
-        path="/admin"
-        element={
-          <ProtectedRoute allowedRoles={['ADMIN']}>
-            <DashboardLayout role="ADMIN" />
-          </ProtectedRoute>
-        }
-      >
-        {adminRoutes.map((r) => (
-          <Route key={r.path} path={r.path} element={r.element} />
-        ))}
-        {learningAdminRoutes.map((r) => (
-          <Route key={r.path} path={r.path} element={r.element} />
-        ))}
-        {assessmentAdminRoutes.map((r) => (
-          <Route key={r.path} path={r.path} element={r.element} />
-        ))}
+      {/* Instructor portal â€” role="INSTRUCTOR" */}
+      <Route element={<DashboardLayout role="INSTRUCTOR" />}>
+        <Route path="/instructor/quizzes" element={<InstructorQuizList />} />
+        <Route path="/instructor/quizzes/create" element={<InstructorQuizCreate />} />
+        <Route path="/instructor/announcements" element={<AnnouncementList />} />
+        <Route path="/instructor/quizzes/:id/edit" element={<InstructorQuizEdit />} />
+        <Route path="/instructor/quizzes/:id/questions" element={<QuizQuestionBuilder />} />
+        <Route path="/instructor/assignments" element={<InstructorAssignmentList />} />
+        <Route path="/instructor/assignments/create" element={<AssignmentCreate />} />
+        <Route path="/instructor/assignments/:id/submissions" element={<SubmissionList />} />
+        <Route path="/instructor/assignments/:id/submissions/:subId/evaluate" element={<SubmissionEvaluate />} />
       </Route>
 
-      {/* Protected Instructor Portal */}
-      <Route
-        path="/instructor"
-        element={
-          <ProtectedRoute allowedRoles={['INSTRUCTOR']}>
-            <DashboardLayout role="INSTRUCTOR" />
-          </ProtectedRoute>
-        }
-      >
-        {learningInstructorRoutes.map((r) => (
-          <Route key={r.path} path={r.path} element={r.element} />
-        ))}
-        {assessmentInstructorRoutes.map((r) => (
-          <Route key={r.path} path={r.path} element={r.element} />
-        ))}
+      {/* Student portal â€” role="STUDENT" */}
+      <Route element={<DashboardLayout role="STUDENT" />}>
+        <Route path="/student/quizzes" element={<StudentQuizList />} />
+        <Route path="/student/quizzes/:id/attempt" element={<StudentQuizAttempt />} />
+        <Route path="/student/quizzes/attempt/:attemptId/result" element={<StudentQuizResult />} />
+        <Route path="/student/assignments" element={<StudentAssignmentList />} />
+        <Route path="/student/assignments/:id/submit" element={<AssignmentSubmit />} />
+        <Route path="/student/progress/:id" element={<StudentProgress />} />
+        <Route path="/student/notifications" element={<NotificationList />} />
       </Route>
 
-      {/* Protected Student Portal */}
-      <Route
-        path="/student"
-        element={
-          <ProtectedRoute allowedRoles={['STUDENT']}>
-            <DashboardLayout role="STUDENT" />
-          </ProtectedRoute>
-        }
-      >
-        {learningStudentRoutes.map((r) => (
-          <Route key={r.path} path={r.path} element={r.element} />
-        ))}
-        {assessmentStudentRoutes.map((r) => (
-          <Route key={r.path} path={r.path} element={r.element} />
-        ))}
-        {adminStudentRoutes.map((r) => (
-          <Route key={r.path} path={r.path} element={r.element} />
-        ))}
-      </Route>
-
-      <Route path="/unauthorized" element={<UnauthorizedPage />} />
-      <Route path="*" element={<RootRedirect />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }

@@ -7,13 +7,14 @@ import questionRoutes from './routes/questionRoutes.js';
 import assignmentRoutes from './routes/assignmentRoutes.js';
 import submissionRoutes from './routes/submissionRoutes.js';
 import progressRoutes from './routes/progressRoutes.js';
+import attemptRoutes from './routes/attemptRoutes.js';
+import notificationRoutes from './routes/notificationRoutes.js';
+import announcementRoutes from './routes/announcementRoutes.js';
 
 dotenv.config();
 const app = express();
 app.use(cors());
 app.use(express.json());
-
-// Serve uploaded files statically
 app.use('/uploads', express.static('uploads'));
 
 app.use('/api/students', studentRoutes);
@@ -22,6 +23,9 @@ app.use('/api/questions', questionRoutes);
 app.use('/api/assignments', assignmentRoutes);
 app.use('/api/submissions', submissionRoutes);
 app.use('/api/students', progressRoutes);
+app.use('/api', attemptRoutes);
+app.use('/api/notifications', notificationRoutes);
+app.use('/api/announcements', announcementRoutes);
 
 app.get('/', (req, res) => res.send('LMS API running ✅'));
 

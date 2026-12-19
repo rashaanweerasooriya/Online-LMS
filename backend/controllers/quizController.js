@@ -27,11 +27,8 @@ export const createQuiz = async (req, res) => {
     if (!title) return res.status(400).json({ error: 'Title is required' });
     const quiz = await prisma.quiz.create({
       data: {
-        title,
-        description: description || null,
-        instructions: instructions || null,
-        durationMins: Number(durationMins) || 30,
-        totalMarks: Number(totalMarks) || 0,
+        title, description: description || null, instructions: instructions || null,
+        durationMins: Number(durationMins) || 30, totalMarks: Number(totalMarks) || 0,
       },
     });
     res.status(201).json(quiz);
