@@ -1,44 +1,48 @@
-const databaseName = 'online-lms-materials';
-const storeName = 'materials';
-const webCourse = 'web-development-fundamentals';
+const databaseName = "online-lms-materials";
+const storeName = "materials";
+const webCourse = "web-development-fundamentals";
 
 const samples = [
   {
-    id: 'demo-web-notes',
+    id: "demo-web-notes",
     courseId: webCourse,
-    lessonId: 'web-works',
-    title: 'How the Web Works — Lesson Notes',
-    description: 'A quick reference for browser requests, server responses, and rendering.',
-    fileName: 'How the Web Works — Lesson Notes.pdf',
-    sampleFile: 'how-the-web-works.pdf',
+    lessonId: "web-works",
+    title: "How the Web Works — Lesson Notes",
+    description:
+      "A quick reference for browser requests, server responses, and rendering.",
+    fileName: "How the Web Works — Lesson Notes.pdf",
+    sampleFile: "how-the-web-works.pdf",
     size: 1748,
-    type: 'document',
+    type: "document",
   },
   {
-    id: 'demo-html-notes',
+    id: "demo-html-notes",
     courseId: webCourse,
-    lessonId: 'first-html',
-    title: 'Your First HTML Page — Quick Guide',
-    description: 'A short guide to the structure of an HTML page.',
-    fileName: 'Your First HTML Page — Quick Guide.pdf',
-    sampleFile: 'your-first-html-page.pdf',
+    lessonId: "first-html",
+    title: "Your First HTML Page — Quick Guide",
+    description: "A short guide to the structure of an HTML page.",
+    fileName: "Your First HTML Page — Quick Guide.pdf",
+    sampleFile: "your-first-html-page.pdf",
     size: 1761,
-    type: 'document',
+    type: "document",
   },
 ];
 
 export const materialFormats = {
-  document: { label: 'Document', extensions: ['PDF', 'DOC', 'DOCX', 'PPT', 'PPTX'] },
-  video: { label: 'Video', extensions: ['MP4', 'WEBM'] },
+  document: {
+    label: "Document",
+    extensions: ["PDF", "DOC", "DOCX", "PPT", "PPTX"],
+  },
+  video: { label: "Video", extensions: ["MP4", "WEBM"] },
 };
 
-export function materialsUrl(courseId, suffix = '') {
-  const query = courseId ? `?${new URLSearchParams({ courseId })}` : '';
+export function materialsUrl(courseId, suffix = "") {
+  const query = courseId ? `?${new URLSearchParams({ courseId })}` : "";
   return `/instructor/materials${suffix}${query}`;
 }
 
 export function materialFileType(fileName) {
-  return fileName.split('.').pop().toUpperCase();
+  return fileName.split(".").pop().toUpperCase();
 }
 
 export function materialFileSize(bytes) {
@@ -51,8 +55,10 @@ function openDatabase() {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(databaseName, 1);
     request.onupgradeneeded = () => {
-      const store = request.result.createObjectStore(storeName, { keyPath: ['owner', 'id'] });
-      store.createIndex('owner', 'owner');
+      const store = request.result.createObjectStore(storeName, {
+        keyPath: ["owner", "id"],
+      });
+      store.createIndex("owner", "owner");
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -73,7 +79,11 @@ async function transact(mode, operation) {
         return;
       }
       transaction.oncomplete = () => resolve(request?.result);
-      transaction.onabort = () => reject(transaction.error ?? new Error('The browser cancelled the material update.'));
+      transaction.onabort = () =>
+        reject(
+          transaction.error ??
+            new Error("The browser cancelled the material update."),
+        );
     });
   } finally {
     database.close();
@@ -81,35 +91,58 @@ async function transact(mode, operation) {
 }
 
 export async function readMaterials(userId) {
-  const records = await transact('readonly', (store) => store.index('owner').getAll(String(userId)));
+  const records = await transact("readonly", (store) =>
+    store.index("owner").getAll(String(userId)),
+  );
   const materials = new Map(samples.map((sample) => [sample.id, sample]));
   for (const record of records) {
     if (record.deleted) materials.delete(record.id);
     else materials.set(record.id, record);
   }
-  return [...materials.values()].sort((left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0));
+  return [...materials.values()].sort(
+    (left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0),
+  );
+}
+
+export async function readUploadedLessonMaterials(courseId, lessonId) {
+  const records = await transact("readonly", (store) => store.getAll());
+
+  return records
+    .filter(
+      (record) =>
+        record.courseId === courseId &&
+        record.lessonId === lessonId &&
+        !record.deleted &&
+        record.file,
+    )
+    .sort((left, right) => (right.updatedAt ?? 0) - (left.updatedAt ?? 0));
 }
 
 export function saveMaterial(userId, material) {
-  return transact('readwrite', (store) => store.put({
-    ...material,
-    owner: String(userId),
-    updatedAt: Date.now(),
-  }));
+  return transact("readwrite", (store) =>
+    store.put({
+      ...material,
+      owner: String(userId),
+      updatedAt: Date.now(),
+    }),
+  );
 }
 
 export function deleteMaterial(userId, id) {
   const owner = String(userId);
-  return transact('readwrite', (store) => {
-    if (samples.some((sample) => sample.id === id)) return store.put({ owner, id, deleted: true });
+  return transact("readwrite", (store) => {
+    if (samples.some((sample) => sample.id === id))
+      return store.put({ owner, id, deleted: true });
     return store.delete([owner, id]);
   });
 }
 
 export function downloadMaterial(material) {
-  const blobUrl = material.file ? URL.createObjectURL(material.file) : '';
-  const link = document.createElement('a');
-  link.href = blobUrl || `${import.meta.env.BASE_URL}demo-materials/${material.sampleFile}`;
+  const blobUrl = material.file ? URL.createObjectURL(material.file) : "";
+  const link = document.createElement("a");
+  link.href =
+    blobUrl ||
+    `${import.meta.env.BASE_URL}demo-materials/${material.sampleFile}`;
   link.download = material.fileName;
   document.body.append(link);
   link.click();
