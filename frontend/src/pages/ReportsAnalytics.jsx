@@ -10,15 +10,46 @@ export default function ReportsAnalytics() {
   const [students, setStudents] = useState([]);
   const [quizzes, setQuizzes] = useState([]);
   const [assignments, setAssignments] = useState([]);
+  const [enrollments, setEnrollments] = useState(null);
+  const [attendance, setAttendance] = useState(null);
+  const [payments, setPayments] = useState(null);
+
   const [tab, setTab] = useState("students");
   const [search, setSearch] = useState("");
+  const [fromDate, setFromDate] = useState("");
+  const [toDate, setToDate] = useState("");
+  const [course, setCourse] = useState("");
+
+  const loadStudents = () => {
+    const params = {};
+    if (fromDate) params.from = fromDate;
+    if (toDate) params.to = toDate;
+    if (course) params.course = course;
+    reportApi.students(params).then(r => setStudents(r.data));
+  };
+  const loadQuizzes = () => {
+    const params = {};
+    if (fromDate) params.from = fromDate;
+    if (toDate) params.to = toDate;
+    reportApi.quizzes(params).then(r => setQuizzes(r.data));
+  };
+  const loadAssignments = () => {
+    const params = {};
+    if (fromDate) params.from = fromDate;
+    if (toDate) params.to = toDate;
+    reportApi.assignments(params).then(r => setAssignments(r.data));
+  };
 
   useEffect(() => {
     reportApi.analytics().then(r => setAnalytics(r.data));
-    reportApi.students().then(r => setStudents(r.data));
-    reportApi.quizzes().then(r => setQuizzes(r.data));
-    reportApi.assignments().then(r => setAssignments(r.data));
+    reportApi.enrollments().then(r => setEnrollments(r.data));
+    reportApi.attendance().then(r => setAttendance(r.data));
+    reportApi.payments().then(r => setPayments(r.data));
   }, []);
+
+  useEffect(() => { loadStudents(); }, [fromDate, toDate, course]);
+  useEffect(() => { loadQuizzes(); }, [fromDate, toDate]);
+  useEffect(() => { loadAssignments(); }, [fromDate, toDate]);
 
   const exportStudentsPdf = () => {
     const doc = new jsPDF();
@@ -47,7 +78,8 @@ export default function ReportsAnalytics() {
   };
 
   const filteredStudents = students.filter(s =>
-    !search || s.studentName.toLowerCase().includes(search.toLowerCase()) ||
+    !search ||
+    s.studentName.toLowerCase().includes(search.toLowerCase()) ||
     s.email.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -65,6 +97,23 @@ export default function ReportsAnalytics() {
     { name: "Fail", value: 25 },
   ] : [];
   const COLORS = ["#16A34A", "#DC2626"];
+
+  const renderPlaceholder = (data, label) => {
+    if (!data) return <p className="text-gray-500">Loading...</p>;
+    if (data.placeholder) {
+      return (
+        <div className="p-6 bg-yellow-50 border border-yellow-200 rounded-[10px] text-sm text-yellow-800">
+          <p className="font-semibold mb-1">⚠️ {label} — Not Available Yet</p>
+          <p>{data.message}</p>
+        </div>
+      );
+    }
+    return (
+      <pre className="text-xs bg-[#F8FAFC] p-3 rounded overflow-auto max-h-96">
+        {JSON.stringify(data, null, 2)}
+      </pre>
+    );
+  };
 
   return (
     <div>
@@ -113,15 +162,52 @@ export default function ReportsAnalytics() {
         </div>
       </div>
 
-      <div className="flex gap-2 mb-4 border-b border-[#E2E8F0]">
-        <button onClick={() => setTab("students")} className={`px-4 py-2 text-sm font-medium ${tab === "students" ? "border-b-2 border-[#2563EB] text-[#2563EB]" : "text-gray-600"}`}>Students</button>
-        <button onClick={() => setTab("quizzes")} className={`px-4 py-2 text-sm font-medium ${tab === "quizzes" ? "border-b-2 border-[#2563EB] text-[#2563EB]" : "text-gray-600"}`}>Quizzes</button>
-        <button onClick={() => setTab("assignments")} className={`px-4 py-2 text-sm font-medium ${tab === "assignments" ? "border-b-2 border-[#2563EB] text-[#2563EB]" : "text-gray-600"}`}>Assignments</button>
+      <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-4 mb-6">
+        <h3 className="font-semibold text-[#334155] text-sm mb-3">Filters</h3>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div>
+            <label className="block text-[12px] font-medium text-[#334155] mb-1">From Date</label>
+            <input type="date" value={fromDate} onChange={e => setFromDate(e.target.value)}
+              className="w-full h-[40px] px-3 rounded-[6px] border border-[#CBD5E1] text-sm" />
+          </div>
+          <div>
+            <label className="block text-[12px] font-medium text-[#334155] mb-1">To Date</label>
+            <input type="date" value={toDate} onChange={e => setToDate(e.target.value)}
+              className="w-full h-[40px] px-3 rounded-[6px] border border-[#CBD5E1] text-sm" />
+          </div>
+          <div>
+            <label className="block text-[12px] font-medium text-[#334155] mb-1">Course</label>
+            <input type="text" placeholder="Filter by course..." value={course} onChange={e => setCourse(e.target.value)}
+              className="w-full h-[40px] px-3 rounded-[6px] border border-[#CBD5E1] text-sm" />
+          </div>
+        </div>
+        {(fromDate || toDate || course) && (
+          <button onClick={() => { setFromDate(""); setToDate(""); setCourse(""); }}
+            className="mt-3 h-9 px-3 bg-white border border-[#E2E8F0] text-[#334155] text-xs rounded-[6px] hover:bg-[#F8FAFC]">
+            Clear Filters
+          </button>
+        )}
+      </div>
+
+      <div className="flex gap-2 mb-4 border-b border-[#E2E8F0] overflow-x-auto">
+        {[
+          { k: "students", l: "Students" },
+          { k: "quizzes", l: "Quizzes" },
+          { k: "assignments", l: "Assignments" },
+          { k: "enrollments", l: "Enrollments" },
+          { k: "attendance", l: "Attendance" },
+          { k: "payments", l: "Payments" },
+        ].map(t => (
+          <button key={t.k} onClick={() => setTab(t.k)}
+            className={`px-4 py-2 text-sm font-medium whitespace-nowrap ${tab === t.k ? "border-b-2 border-[#2563EB] text-[#2563EB]" : "text-gray-600"}`}>
+            {t.l}
+          </button>
+        ))}
       </div>
 
       {tab === "students" && (
         <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5">
-          <div className="flex justify-between items-center mb-4">
+          <div className="flex justify-between items-center mb-4 flex-wrap gap-2">
             <input placeholder="Search students..." value={search} onChange={e => setSearch(e.target.value)}
               className="h-[40px] px-3 rounded-[6px] border border-[#CBD5E1] w-full max-w-xs text-sm" />
             <div className="flex gap-2">
@@ -145,6 +231,9 @@ export default function ReportsAnalytics() {
                   <td className="p-3">{s.assignmentAverage}%</td>
                 </tr>
               ))}
+              {filteredStudents.length === 0 && (
+                <tr><td colSpan={7} className="p-8 text-center text-gray-500">No students match filters.</td></tr>
+              )}
             </tbody>
           </table>
         </div>
@@ -201,6 +290,27 @@ export default function ReportsAnalytics() {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {tab === "enrollments" && (
+        <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5">
+          <h3 className="font-semibold text-[#334155] mb-3">Course Enrollment Reports</h3>
+          {renderPlaceholder(enrollments, "Course Enrollment Reports")}
+        </div>
+      )}
+
+      {tab === "attendance" && (
+        <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5">
+          <h3 className="font-semibold text-[#334155] mb-3">Attendance Reports</h3>
+          {renderPlaceholder(attendance, "Attendance Reports")}
+        </div>
+      )}
+
+      {tab === "payments" && (
+        <div className="bg-white border border-[#E2E8F0] rounded-[10px] p-5">
+          <h3 className="font-semibold text-[#334155] mb-3">Payment Reports</h3>
+          {renderPlaceholder(payments, "Payment Reports")}
         </div>
       )}
     </div>

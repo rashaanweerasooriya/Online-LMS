@@ -40,66 +40,16 @@ const ROLE_CONFIG = {
     searchPlaceholder: "Search users, organizations, courses...",
     roleTitle: "Administrator",
     menu: [
-      {
-        label: "Dashboard",
-        pageTitle: "Admin Dashboard",
-        to: "/admin/dashboard",
-        icon: LayoutDashboard,
-      },
-      {
-        label: "User Management",
-        pageTitle: "User Management",
-        to: "/admin/users",
-        icon: Users,
-      },
-      {
-        label: "Organizations",
-        pageTitle: "Organization Management",
-        to: "/admin/organizations",
-        icon: Building2,
-      },
-      {
-        label: "Course Management",
-        pageTitle: "Course Management",
-        to: "/admin/courses",
-        icon: BookOpen,
-      },
-      {
-        label: "Categories",
-        pageTitle: "Category Management",
-        to: "/admin/categories",
-        icon: Tag,
-      },
-      {
-        label: "Enrollments",
-        pageTitle: "Enrollment Management",
-        to: "/admin/enrollments",
-        icon: UserCheck,
-      },
-      {
-        label: "Payments",
-        pageTitle: "Payment Management",
-        to: "/admin/payments",
-        icon: CreditCard,
-      },
-      {
-        label: "Announcements",
-        pageTitle: "Announcements",
-        to: "/admin/announcements",
-        icon: Bell,
-      },
-      {
-        label: "Reports & Analytics",
-        pageTitle: "Reports & Analytics",
-        to: "/admin/reports",
-        icon: BarChart3,
-      },
-      {
-        label: "System Settings",
-        pageTitle: "System Settings",
-        to: "/admin/settings",
-        icon: Settings,
-      },
+      { label: "Dashboard", pageTitle: "Admin Dashboard", to: "/admin/dashboard", icon: LayoutDashboard },
+      { label: "User Management", pageTitle: "User Management", to: "/admin/users", icon: Users },
+      { label: "Organizations", pageTitle: "Organization Management", to: "/admin/organizations", icon: Building2 },
+      { label: "Course Management", pageTitle: "Course Management", to: "/admin/courses", icon: BookOpen },
+      { label: "Categories", pageTitle: "Category Management", to: "/admin/categories", icon: Tag },
+      { label: "Enrollments", pageTitle: "Enrollment Management", to: "/admin/enrollments", icon: UserCheck },
+      { label: "Payments", pageTitle: "Payment Management", to: "/admin/payments", icon: CreditCard },
+      { label: "Announcements", pageTitle: "Announcements", to: "/admin/announcements", icon: Bell },
+      { label: "Reports & Analytics", pageTitle: "Reports & Analytics", to: "/admin/reports", icon: BarChart3 },
+      { label: "System Settings", pageTitle: "System Settings", to: "/admin/settings", icon: Settings },
     ],
   },
   INSTRUCTOR: {
@@ -108,24 +58,9 @@ const ROLE_CONFIG = {
     searchPlaceholder: "Search courses, students, assignments...",
     roleTitle: "Instructor",
     menu: [
-      {
-        label: "Dashboard",
-        pageTitle: "Instructor Dashboard",
-        to: "/instructor/dashboard",
-        icon: LayoutDashboard,
-      },
-      {
-        label: "My Courses",
-        pageTitle: "My Courses",
-        to: "/instructor/my-courses",
-        icon: BookOpen,
-      },
-      {
-        label: "Modules & Lessons",
-        pageTitle: "Modules & Lessons",
-        to: "/instructor/modules-lessons",
-        icon: Layers,
-      },
+      { label: "Dashboard", pageTitle: "Instructor Dashboard", to: "/instructor/dashboard", icon: LayoutDashboard },
+      { label: "My Courses", pageTitle: "My Courses", to: "/instructor/my-courses", icon: BookOpen },
+      { label: "Modules & Lessons", pageTitle: "Modules & Lessons", to: "/instructor/modules-lessons", icon: Layers },
       {
         label: "Learning Materials",
         pageTitle: "Learning Materials",
@@ -133,64 +68,26 @@ const ROLE_CONFIG = {
         icon: Upload,
         subPages: [
           { path: "/instructor/materials/upload", title: "Upload Materials" },
-          {
-            path: "/instructor/materials/:materialId/edit",
-            title: "Edit Materials",
-          },
+          { path: "/instructor/materials/:materialId/edit", title: "Edit Materials" },
         ],
       },
-      {
-        label: "Quizzes & Exams",
-        pageTitle: "Quizzes & Exams",
-        to: "/instructor/quizzes",
-        icon: HelpCircle,
-      },
-      {
-        label: "Assignments",
-        pageTitle: "Assignments",
-        to: "/instructor/assignments",
-        icon: FileText,
-      },
+      { label: "Quizzes & Exams", pageTitle: "Quizzes & Exams", to: "/instructor/quizzes", icon: HelpCircle },
+      { label: "Assignments", pageTitle: "Assignments", to: "/instructor/assignments", icon: FileText },
       {
         label: "Live Classes",
         pageTitle: "Live Classes",
         to: "/instructor/live-classes",
         icon: Video,
         subPages: [
-          {
-            path: "/instructor/live-classes/schedule",
-            title: "Schedule Class",
-          },
-          {
-            path: "/instructor/live-classes/:classId/edit",
-            title: "Edit Schedule Class",
-          },
+          { path: "/instructor/live-classes/schedule", title: "Schedule Class" },
+          { path: "/instructor/live-classes/:classId/edit", title: "Edit Schedule Class" },
         ],
       },
-      {
-        label: "Attendance",
-        pageTitle: "Attendance",
-        to: "/instructor/attendance",
-        icon: CheckSquare,
-      },
-      {
-        label: "Student Performance",
-        pageTitle: "Student Performance",
-        to: "/instructor/performance",
-        icon: BarChart3,
-      },
-      {
-        label: "Discussion Forum",
-        pageTitle: "Discussion Forum",
-        to: "/instructor/discussions",
-        icon: MessageSquare,
-      },
-      {
-        label: "Announcements",
-        pageTitle: "Announcements",
-        to: "/instructor/announcements",
-        icon: Bell,
-      },
+      { label: "Attendance", pageTitle: "Attendance", to: "/instructor/attendance", icon: CheckSquare },
+      { label: "Student Performance", pageTitle: "Student Performance", to: "/instructor/performance", icon: BarChart3 },
+      { label: "Discussion Forum", pageTitle: "Discussion Forum", to: "/instructor/discussions", icon: MessageSquare },
+      { label: "Announcements", pageTitle: "Announcements", to: "/instructor/announcements", icon: Bell },
+      { label: "Reports & Analytics", pageTitle: "Reports & Analytics", to: "/instructor/reports", icon: BarChart3 },
     ],
   },
   STUDENT: {
@@ -199,66 +96,17 @@ const ROLE_CONFIG = {
     searchPlaceholder: "Search courses, lessons, learning materials...",
     roleTitle: "Student",
     menu: [
-      {
-        label: "Dashboard",
-        pageTitle: "Student Dashboard",
-        to: "/student/dashboard",
-        icon: LayoutDashboard,
-      },
-      {
-        label: "Course Catalogue",
-        pageTitle: "Course Catalogue",
-        to: "/student/catalogue",
-        icon: Search,
-      },
-      {
-        label: "My Courses",
-        pageTitle: "My Courses",
-        to: "/student/my-courses",
-        icon: BookOpen,
-      },
-      {
-        label: "Quizzes & Exams",
-        pageTitle: "Quizzes & Exams",
-        to: "/student/quizzes",
-        icon: HelpCircle,
-      },
-      {
-        label: "Assignments",
-        pageTitle: "Assignments",
-        to: "/student/assignments",
-        icon: FileText,
-      },
-      {
-        label: "Live Classes",
-        pageTitle: "Live Classes",
-        to: "/student/live-classes",
-        icon: Video,
-      },
-      {
-        label: "Discussion Forum",
-        pageTitle: "Discussion Forum",
-        to: "/student/discussions",
-        icon: MessageSquare,
-      },
-      {
-        label: "Learning Progress",
-        pageTitle: "Learning Progress",
-        to: "/student/progress",
-        icon: Activity,
-      },
-      {
-        label: "Certificates",
-        pageTitle: "Certificates",
-        to: "/student/certificates",
-        icon: Award,
-      },
-      {
-        label: "Payment History",
-        pageTitle: "Payment History",
-        to: "/student/payments",
-        icon: CreditCard,
-      },
+      { label: "Dashboard", pageTitle: "Student Dashboard", to: "/student/dashboard", icon: LayoutDashboard },
+      { label: "Course Catalogue", pageTitle: "Course Catalogue", to: "/student/catalogue", icon: Search },
+      { label: "My Courses", pageTitle: "My Courses", to: "/student/my-courses", icon: BookOpen },
+      { label: "Quizzes & Exams", pageTitle: "Quizzes & Exams", to: "/student/quizzes", icon: HelpCircle },
+      { label: "Assignments", pageTitle: "Assignments", to: "/student/assignments", icon: FileText },
+      { label: "Live Classes", pageTitle: "Live Classes", to: "/student/live-classes", icon: Video },
+      { label: "Discussion Forum", pageTitle: "Discussion Forum", to: "/student/discussions", icon: MessageSquare },
+      { label: "Learning Progress", pageTitle: "Learning Progress", to: "/student/progress", icon: Activity },
+      { label: "My Performance", pageTitle: "My Performance", to: "/student/performance", icon: BarChart3 },
+      { label: "Certificates", pageTitle: "Certificates", to: "/student/certificates", icon: Award },
+      { label: "Payment History", pageTitle: "Payment History", to: "/student/payments", icon: CreditCard },
     ],
   },
 };
@@ -284,7 +132,6 @@ export default function DashboardLayout({ role = "ADMIN" }) {
         setMenuOpen(false);
       }
     };
-
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
   }, []);
@@ -365,7 +212,6 @@ export default function DashboardLayout({ role = "ADMIN" }) {
               </span>
             </div>
           </div>
-
           <button
             type="button"
             onClick={handleLogout}
@@ -421,33 +267,17 @@ export default function DashboardLayout({ role = "ADMIN" }) {
                   <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
                     Switch Portal (Dev)
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => handlePortalSwitch("ADMIN")}
-                    className="w-full text-left px-3 py-2 text-[13px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer"
-                  >
+                  <button type="button" onClick={() => handlePortalSwitch("ADMIN")} className="w-full text-left px-3 py-2 text-[13px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer">
                     Admin Portal
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handlePortalSwitch("INSTRUCTOR")}
-                    className="w-full text-left px-3 py-2 text-[13px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer"
-                  >
+                  <button type="button" onClick={() => handlePortalSwitch("INSTRUCTOR")} className="w-full text-left px-3 py-2 text-[13px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer">
                     Instructor Portal
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => handlePortalSwitch("STUDENT")}
-                    className="w-full text-left px-3 py-2 text-[13px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer"
-                  >
+                  <button type="button" onClick={() => handlePortalSwitch("STUDENT")} className="w-full text-left px-3 py-2 text-[13px] text-[#334155] hover:bg-[#F8FAFC] cursor-pointer">
                     Student Portal
                   </button>
                   <div className="my-1 border-t border-[#E2E8F0]" />
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    className="w-full text-left px-3 py-2 text-[13px] font-medium text-[#DC2626] hover:bg-[#FEE2E2]/40 cursor-pointer"
-                  >
+                  <button type="button" onClick={handleLogout} className="w-full text-left px-3 py-2 text-[13px] font-medium text-[#DC2626] hover:bg-[#FEE2E2]/40 cursor-pointer">
                     Sign Out
                   </button>
                 </div>

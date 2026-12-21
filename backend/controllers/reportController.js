@@ -14,11 +14,30 @@ export const dashboardAnalytics = async (req, res) => {
 
 export const studentPerformanceReport = async (req, res) => {
   try {
-    const students = await prisma.student.findMany();
+    const { from, to, course } = req.query;
+    const students = await prisma.student.findMany({
+      where: course ? { course: { contains: course } } : {},
+    });
+    const dateWhere = {};
+    if (from) dateWhere.gte = new Date(from);
+    if (to) dateWhere.lte = new Date(to + "T23:59:59");
+
     const rows = [];
     for (const s of students) {
-      const quizAttempts = await prisma.quizAttempt.findMany({ where: { studentId: s.studentId, status: 'SUBMITTED' } });
-      const subs = await prisma.assignmentSubmission.findMany({ where: { studentId: s.studentId, status: 'GRADED' } });
+      const quizAttempts = await prisma.quizAttempt.findMany({
+        where: {
+          studentId: s.studentId,
+          status: 'SUBMITTED',
+          ...(from || to ? { submittedAt: dateWhere } : {}),
+        },
+      });
+      const subs = await prisma.assignmentSubmission.findMany({
+        where: {
+          studentId: s.studentId,
+          status: 'GRADED',
+          ...(from || to ? { submittedAt: dateWhere } : {}),
+        },
+      });
       const quizAvg = quizAttempts.length
         ? Math.round(quizAttempts.reduce((sum, a) => sum + ((a.score || 0) / (a.totalMarks || 1)) * 100, 0) / quizAttempts.length)
         : 0;
@@ -42,10 +61,14 @@ export const studentPerformanceReport = async (req, res) => {
 
 export const quizReport = async (req, res) => {
   try {
+    const { from, to } = req.query;
+    const dateWhere = {};
+    if (from) dateWhere.gte = new Date(from);
+    if (to) dateWhere.lte = new Date(to + "T23:59:59");
+
     const quizzes = await prisma.quiz.findMany({
-      include: {
-        _count: { select: { attempts: true, questions: true } },
-      },
+      where: from || to ? { createdAt: dateWhere } : {},
+      include: { _count: { select: { attempts: true, questions: true } } },
     });
     res.json(quizzes.map(q => ({
       quizId: q.quizId,
@@ -61,7 +84,13 @@ export const quizReport = async (req, res) => {
 
 export const assignmentReport = async (req, res) => {
   try {
+    const { from, to } = req.query;
+    const dateWhere = {};
+    if (from) dateWhere.gte = new Date(from);
+    if (to) dateWhere.lte = new Date(to + "T23:59:59");
+
     const assignments = await prisma.assignment.findMany({
+      where: from || to ? { createdAt: dateWhere } : {},
       include: { _count: { select: { submissions: true } } },
     });
     res.json(assignments.map(a => ({
@@ -72,5 +101,38 @@ export const assignmentReport = async (req, res) => {
       isPublished: a.isPublished,
       submissions: a._count.submissions,
     })));
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+export const enrollmentReport = async (req, res) => {
+  try {
+    if (prisma.enrollment) {
+      const data = await prisma.enrollment.findMany();
+      res.json(data);
+    } else {
+      res.json({ placeholder: true, message: 'Enrollment model not yet in schema. Awaiting Yuwantha BE-17.' });
+    }
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+export const attendanceReport = async (req, res) => {
+  try {
+    if (prisma.attendance) {
+      const data = await prisma.attendance.findMany();
+      res.json(data);
+    } else {
+      res.json({ placeholder: true, message: 'Attendance model not yet in schema. Awaiting Yuwantha BE-21.' });
+    }
+  } catch (e) { res.status(500).json({ error: e.message }); }
+};
+
+export const paymentReport = async (req, res) => {
+  try {
+    if (prisma.payment) {
+      const data = await prisma.payment.findMany();
+      res.json(data);
+    } else {
+      res.json({ placeholder: true, message: 'Payment model not yet in schema. Awaiting Rashaan BE-11.' });
+    }
   } catch (e) { res.status(500).json({ error: e.message }); }
 };

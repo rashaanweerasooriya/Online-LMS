@@ -86,9 +86,31 @@ export const certificateApi = {
 
 export const reportApi = {
   analytics: () => api.get('/reports/analytics'),
-  students: () => api.get('/reports/students'),
-  quizzes: () => api.get('/reports/quizzes'),
-  assignments: () => api.get('/reports/assignments'),
+  students: (params = {}) => {
+    const q = new URLSearchParams();
+    if (params.from) q.append("from", params.from);
+    if (params.to) q.append("to", params.to);
+    if (params.course) q.append("course", params.course);
+    const qs = q.toString();
+    return api.get(`/reports/students${qs ? `?${qs}` : ""}`);
+  },
+  quizzes: (params = {}) => {
+    const q = new URLSearchParams();
+    if (params.from) q.append("from", params.from);
+    if (params.to) q.append("to", params.to);
+    const qs = q.toString();
+    return api.get(`/reports/quizzes${qs ? `?${qs}` : ""}`);
+  },
+  assignments: (params = {}) => {
+    const q = new URLSearchParams();
+    if (params.from) q.append("from", params.from);
+    if (params.to) q.append("to", params.to);
+    const qs = q.toString();
+    return api.get(`/reports/assignments${qs ? `?${qs}` : ""}`);
+  },
+  enrollments: () => api.get('/reports/enrollments'),
+  attendance: () => api.get('/reports/attendance'),
+  payments: () => api.get('/reports/payments'),
 };
 
 export const progressApi = {
