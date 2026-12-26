@@ -13,6 +13,8 @@ import announcementRoutes from './routes/announcementRoutes.js';
 import discussionRoutes from './routes/discussionRoutes.js';
 import certificateRoutes from './routes/certificateRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
+import gradingRoutes from './routes/gradingRoutes.js';
+import resultRoutes from './routes/resultRoutes.js';
 
 dotenv.config();
 const app = express();
@@ -32,6 +34,8 @@ app.use('/api/announcements', announcementRoutes);
 app.use('/api/discussions', discussionRoutes);
 app.use('/api/certificates', certificateRoutes);
 app.use('/api/reports', reportRoutes);
+app.use('/api/grading', gradingRoutes);
+app.use('/api/results', resultRoutes);
 
 app.get('/', (req, res) => res.send('LMS API running ✅'));
 
