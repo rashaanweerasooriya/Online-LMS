@@ -1,6 +1,7 @@
 const express = require('express');
 const dashboardController = require('../controllers/dashboardController');
 const userController = require('../controllers/userController');
+const organizationController = require('../controllers/organizationController');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 const validateRequest = require('../middleware/validateRequest');
 const {
@@ -8,6 +9,11 @@ const {
   validateUpdateUser,
   validateUpdateUserStatus,
 } = require('../validators/userValidator');
+const {
+  validateCreateOrganization,
+  validateUpdateOrganization,
+  validateUpdateOrganizationStatus,
+} = require('../validators/organizationValidator');
 const { ROLES } = require('../constants/roles');
 
 const router = express.Router();
@@ -29,5 +35,25 @@ router.patch(
   userController.updateUserStatus
 );
 router.delete('/users/:id', userController.deleteUser);
+
+// FE-05: Organization Management
+router.get('/organizations', organizationController.listOrganizations);
+router.get('/organizations/:id', organizationController.getOrganizationById);
+router.post(
+  '/organizations',
+  validateRequest(validateCreateOrganization),
+  organizationController.createOrganization
+);
+router.put(
+  '/organizations/:id',
+  validateRequest(validateUpdateOrganization),
+  organizationController.updateOrganization
+);
+router.patch(
+  '/organizations/:id/status',
+  validateRequest(validateUpdateOrganizationStatus),
+  organizationController.updateOrganizationStatus
+);
+router.delete('/organizations/:id', organizationController.deleteOrganization);
 
 module.exports = router;
