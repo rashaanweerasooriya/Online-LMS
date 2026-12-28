@@ -1,6 +1,7 @@
 const express = require('express');
 const { sendSuccess } = require('../utils/apiResponse');
 const authRoutes = require('./authRoutes');
+const adminRoutes = require('./adminRoutes');
 
 const router = express.Router();
 
@@ -13,5 +14,6 @@ router.get('/health', (req, res) => {
 });
 
 router.use('/auth', authRoutes);
+router.use('/admin', adminRoutes);
 
 module.exports = router;
