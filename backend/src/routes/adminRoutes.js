@@ -5,6 +5,7 @@ const organizationController = require('../controllers/organizationController');
 const categoryController = require('../controllers/categoryController');
 const courseController = require('../controllers/courseController');
 const paymentController = require('../controllers/paymentController');
+const settingsController = require('../controllers/settingsController');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 const validateRequest = require('../middleware/validateRequest');
 const {
@@ -33,6 +34,11 @@ const {
   validateRefundPayment,
   validateUpdatePaymentStatus,
 } = require('../validators/paymentValidator');
+const {
+  validateUpdateSettings,
+  validateUpdateSection,
+  validateResetSettings,
+} = require('../validators/settingsValidator');
 const { ROLES } = require('../constants/roles');
 
 const router = express.Router();
@@ -130,6 +136,20 @@ router.patch(
   '/payments/:id/status',
   validateRequest(validateUpdatePaymentStatus),
   paymentController.updatePaymentStatus
+);
+
+// FE-10: System Settings
+router.get('/settings', settingsController.getAdminSettings);
+router.put('/settings', validateRequest(validateUpdateSettings), settingsController.updateSettings);
+router.patch(
+  '/settings/:section',
+  validateRequest(validateUpdateSection),
+  settingsController.updateSection
+);
+router.post(
+  '/settings/reset',
+  validateRequest(validateResetSettings),
+  settingsController.resetSettings
 );
 
 module.exports = router;
