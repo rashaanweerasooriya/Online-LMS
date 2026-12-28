@@ -267,3 +267,85 @@ export function previewEnrollmentApproval(userId, courseId, preview = false) {
 export function hasEnrollmentAccess(request) {
   return request?.status === "active" || request?.status === "approved";
 }
+
+export function studentAccessibleCourses(userId, preview = false) {
+  const accessByCourse = new Map(
+    readEnrollmentRequests(userId, preview)
+      .filter(hasEnrollmentAccess)
+      .map((request) => [request.courseId, request]),
+  );
+  return catalogueCourses
+    .filter(({ id }) => accessByCourse.has(id))
+    .map((course) => ({
+      ...course,
+      enrollmentStatus: accessByCourse.get(course.id).status,
+    }));
+}
+
+const demoAdminToken = "demo-jwt-admin";
+const demoStudentId = "3";
+
+export function demoAdminEnrollmentRequests(token) {
+  if (token !== demoAdminToken) return [];
+
+  const studentIds = new Set([demoStudentId]);
+  const suffix = "::preview";
+  const prefix = enrollmentKey("");
+  try {
+    for (let index = 0; index < localStorage.length; index += 1) {
+      const key = localStorage.key(index);
+      if (key?.startsWith(prefix) && key.endsWith(suffix)) {
+        studentIds.add(key.slice(prefix.length, -suffix.length));
+      }
+    }
+  } catch {
+    // The default Student preview can still be shown if storage is unavailable.
+  }
+
+  return [...studentIds].flatMap((studentId) =>
+    readEnrollmentRequests(studentId, true).flatMap((request) => {
+      const course = catalogueCourses.find(({ id }) => id === request.courseId);
+      return course
+        ? [
+            {
+              ...request,
+              id: `${studentId}:${course.id}`,
+              studentId,
+              studentName:
+                studentId === demoStudentId
+                  ? "Eshan Silva"
+                  : `Student ${studentId}`,
+              course,
+            },
+          ]
+        : [];
+    }),
+  );
+}
+
+export function approveDemoEnrollment(
+  token,
+  studentId,
+  courseId,
+  demoPaymentVerified = false,
+) {
+  if (token !== demoAdminToken)
+    throw new Error("Open the Admin preview to approve demo enrollments.");
+
+  const course = catalogueCourses.find(({ id }) => id === courseId);
+  const requests = readEnrollmentRequests(studentId, true);
+  const request = requests.find((item) => item.courseId === courseId);
+  if (!course || request?.status !== "pending")
+    throw new Error("This request is no longer pending.");
+  if (course.price > 0 && !demoPaymentVerified)
+    throw new Error("Confirm demo payment verification first.");
+
+  writeEnrollmentRequests(
+    studentId,
+    requests.map((item) =>
+      item.courseId === courseId ? { ...item, status: "approved" } : item,
+    ),
+    true,
+  );
+  return demoAdminEnrollmentRequests(token);
+}
