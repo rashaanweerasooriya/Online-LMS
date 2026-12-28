@@ -4,6 +4,7 @@ const userController = require('../controllers/userController');
 const organizationController = require('../controllers/organizationController');
 const categoryController = require('../controllers/categoryController');
 const courseController = require('../controllers/courseController');
+const paymentController = require('../controllers/paymentController');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 const validateRequest = require('../middleware/validateRequest');
 const {
@@ -27,6 +28,11 @@ const {
   validateUpdateCourseStatus,
   validateAssignInstructor,
 } = require('../validators/courseValidator');
+const {
+  validateCreateAdminPayment,
+  validateRefundPayment,
+  validateUpdatePaymentStatus,
+} = require('../validators/paymentValidator');
 const { ROLES } = require('../constants/roles');
 
 const router = express.Router();
@@ -105,5 +111,25 @@ router.patch(
   courseController.assignInstructor
 );
 router.delete('/courses/:id', courseController.deleteCourse);
+
+// FE-08: Payment Management
+router.get('/payments', paymentController.listAdminPayments);
+router.get('/payments/:id', paymentController.getAdminPaymentDetails);
+router.post(
+  '/payments',
+  validateRequest(validateCreateAdminPayment),
+  paymentController.createAdminPayment
+);
+router.patch('/payments/:id/verify', paymentController.verifyPayment);
+router.patch(
+  '/payments/:id/refund',
+  validateRequest(validateRefundPayment),
+  paymentController.refundPayment
+);
+router.patch(
+  '/payments/:id/status',
+  validateRequest(validateUpdatePaymentStatus),
+  paymentController.updatePaymentStatus
+);
 
 module.exports = router;
