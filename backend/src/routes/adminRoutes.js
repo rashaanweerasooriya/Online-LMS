@@ -3,6 +3,7 @@ const dashboardController = require('../controllers/dashboardController');
 const userController = require('../controllers/userController');
 const organizationController = require('../controllers/organizationController');
 const categoryController = require('../controllers/categoryController');
+const courseController = require('../controllers/courseController');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 const validateRequest = require('../middleware/validateRequest');
 const {
@@ -20,6 +21,12 @@ const {
   validateUpdateCategory,
   validateUpdateCategoryStatus,
 } = require('../validators/categoryValidator');
+const {
+  validateCreateCourse,
+  validateUpdateCourse,
+  validateUpdateCourseStatus,
+  validateAssignInstructor,
+} = require('../validators/courseValidator');
 const { ROLES } = require('../constants/roles');
 
 const router = express.Router();
@@ -81,5 +88,22 @@ router.patch(
   categoryController.updateCategoryStatus
 );
 router.delete('/categories/:id', categoryController.deleteCategory);
+
+// FE-06: Course Management & Instructor Assignment
+router.get('/courses', courseController.listCourses);
+router.get('/courses/:id', courseController.getCourseById);
+router.post('/courses', validateRequest(validateCreateCourse), courseController.createCourse);
+router.put('/courses/:id', validateRequest(validateUpdateCourse), courseController.updateCourse);
+router.patch(
+  '/courses/:id/status',
+  validateRequest(validateUpdateCourseStatus),
+  courseController.updateCourseStatus
+);
+router.patch(
+  '/courses/:id/instructor',
+  validateRequest(validateAssignInstructor),
+  courseController.assignInstructor
+);
+router.delete('/courses/:id', courseController.deleteCourse);
 
 module.exports = router;
