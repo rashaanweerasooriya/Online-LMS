@@ -2,6 +2,7 @@ const express = require('express');
 const dashboardController = require('../controllers/dashboardController');
 const userController = require('../controllers/userController');
 const organizationController = require('../controllers/organizationController');
+const categoryController = require('../controllers/categoryController');
 const { authenticate, authorize } = require('../middleware/authMiddleware');
 const validateRequest = require('../middleware/validateRequest');
 const {
@@ -14,6 +15,11 @@ const {
   validateUpdateOrganization,
   validateUpdateOrganizationStatus,
 } = require('../validators/organizationValidator');
+const {
+  validateCreateCategory,
+  validateUpdateCategory,
+  validateUpdateCategoryStatus,
+} = require('../validators/categoryValidator');
 const { ROLES } = require('../constants/roles');
 
 const router = express.Router();
@@ -55,5 +61,25 @@ router.patch(
   organizationController.updateOrganizationStatus
 );
 router.delete('/organizations/:id', organizationController.deleteOrganization);
+
+// FE-07: Category Management
+router.get('/categories', categoryController.listCategories);
+router.get('/categories/:id', categoryController.getCategoryById);
+router.post(
+  '/categories',
+  validateRequest(validateCreateCategory),
+  categoryController.createCategory
+);
+router.put(
+  '/categories/:id',
+  validateRequest(validateUpdateCategory),
+  categoryController.updateCategory
+);
+router.patch(
+  '/categories/:id/status',
+  validateRequest(validateUpdateCategoryStatus),
+  categoryController.updateCategoryStatus
+);
+router.delete('/categories/:id', categoryController.deleteCategory);
 
 module.exports = router;
