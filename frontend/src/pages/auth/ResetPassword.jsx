@@ -1,22 +1,34 @@
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { KeyRound, CheckCircle2, Eye, EyeOff, ArrowLeft, Check } from 'lucide-react';
 import AuthLayout from '../../layouts/AuthLayout';
+import { useAuth } from '../../context/AuthContext';
 
 export default function ResetPassword() {
+  const { state } = useLocation();
   const navigate = useNavigate();
+  const { resetPassword } = useAuth();
+
+  const email = state?.email || '';
+  const code = state?.code || '';
+
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
   const hasLength = password.length >= 8;
   const hasMix = /[A-Z]/.test(password) && /[a-z]/.test(password) && /\d/.test(password);
   const hasSpecial = /[^A-Za-z0-9]/.test(password);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!email || !code) {
+      setError('Reset session expired. Please request a new verification code.');
+      return;
+    }
     if (!hasLength) {
       setError('Password must be at least 8 characters long.');
       return;
@@ -25,8 +37,17 @@ export default function ResetPassword() {
       setError('Passwords do not match.');
       return;
     }
-    setError('');
-    setDone(true);
+
+    try {
+      setLoading(true);
+      setError('');
+      await resetPassword(email, code, password);
+      setDone(true);
+    } catch (err) {
+      setError(err.message || 'Unable to reset password right now.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -110,9 +131,10 @@ export default function ResetPassword() {
 
               <button
                 type="submit"
-                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium cursor-pointer"
+                disabled={loading}
+                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium cursor-pointer disabled:opacity-50"
               >
-                Reset Password
+                {loading ? 'Updating Password...' : 'Reset Password'}
               </button>
             </form>
 
