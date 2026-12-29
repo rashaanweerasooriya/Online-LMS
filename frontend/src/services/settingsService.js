@@ -1,6 +1,4 @@
-import api from './api';
-
-const STORAGE_KEY = 'online_lms_system_settings';
+import api, { getApiErrorMessage } from './api';
 
 export const DEFAULT_SYSTEM_SETTINGS = {
   general: {
@@ -41,50 +39,31 @@ export const DEFAULT_SYSTEM_SETTINGS = {
   },
 };
 
-function readStoredSettings() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(DEFAULT_SYSTEM_SETTINGS);
-    const parsed = JSON.parse(raw);
-    return {
-      general: { ...DEFAULT_SYSTEM_SETTINGS.general, ...(parsed.general || {}) },
-      academic: { ...DEFAULT_SYSTEM_SETTINGS.academic, ...(parsed.academic || {}) },
-      payments: { ...DEFAULT_SYSTEM_SETTINGS.payments, ...(parsed.payments || {}) },
-      security: { ...DEFAULT_SYSTEM_SETTINGS.security, ...(parsed.security || {}) },
-    };
-  } catch {
-    return structuredClone(DEFAULT_SYSTEM_SETTINGS);
-  }
-}
-
 const settingsService = {
   async getSettings() {
     try {
       const response = await api.get('/admin/settings');
-      return response.data;
-    } catch {
-      return readStoredSettings();
+      return response.data?.data?.settings || structuredClone(DEFAULT_SYSTEM_SETTINGS);
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to load system settings.'));
     }
   },
 
   async updateSettings(payload) {
     try {
       const response = await api.put('/admin/settings', payload);
-      return response.data;
-    } catch {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-      return { ...payload };
+      return response.data?.data?.settings || payload;
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to save system settings.'));
     }
   },
 
   async resetSettings() {
     try {
-      const response = await api.post('/admin/settings/reset');
-      return response.data;
-    } catch {
-      const defaults = structuredClone(DEFAULT_SYSTEM_SETTINGS);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(defaults));
-      return defaults;
+      const response = await api.post('/admin/settings/reset', {});
+      return response.data?.data?.settings || structuredClone(DEFAULT_SYSTEM_SETTINGS);
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to reset settings.'));
     }
   },
 };
