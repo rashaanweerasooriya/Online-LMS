@@ -1,4 +1,4 @@
-import api from './api';
+import api, { getApiErrorMessage } from './api';
 
 export const PAYMENT_METHODS = [
   'Visa',
@@ -13,383 +13,106 @@ export const PAYMENT_ORGANIZATIONS = [
   'NextGen IT Labs',
 ];
 
-let MOCK_PAYMENTS = [
-  {
-    id: 'TXN-2026-88421',
-    gatewayRef: 'PH-GW-99402184',
-    studentName: 'Kasun Jayasinghe',
-    studentEmail: 'kasun.j@student.lk',
-    organization: 'Horizon Tech Academy',
-    course: 'Full-Stack React & Node.js',
-    enrollmentId: 'ENR-2026-3094',
-    enrollmentStatus: 'Active',
-    enrollmentSync: 'Access Granted',
-    methodType: 'Visa',
-    methodDisplay: 'Visa •••• 4242',
-    methodFull: 'Visa Debit •••• 4242',
-    gateway: 'Integrated Card Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 25000,
-    discount: 0,
-    gatewayFee: 750,
-    netSettled: 24250,
-    date: 'Dec 6, 2026',
-    time: '10:42 AM',
-    dateTimeFull: 'Dec 6, 2026 at 10:42 AM',
-    period: 'this_month',
-    status: 'Verified',
-    timeline: [
-      {
-        title: 'Course Access Granted',
-        description:
-          'Enrollment ENR-2026-3094 updated from Pending to Active; confirmation notification sent to student.',
-        timestamp: 'Dec 6, 2026 • 10:42:19 AM',
-        tone: 'emerald',
-      },
-      {
-        title: 'Webhook Signature Verified',
-        description:
-          'Backend verified gateway hash and confirmed LKR 25,000.00 settlement securely.',
-        timestamp: 'Dec 6, 2026 • 10:42:18 AM',
-        tone: 'emerald',
-      },
-      {
-        title: 'Gateway Payment Authorized',
-        description:
-          'Card authorization succeeded via PayHere (Ref: PH-GW-99402184).',
-        timestamp: 'Dec 6, 2026 • 10:42:14 AM',
-        tone: 'emerald',
-      },
-      {
-        title: 'Checkout Initiated',
-        description:
-          'Student requested paid enrollment for Full-Stack React & Node.js and reviewed fee breakdown.',
-        timestamp: 'Dec 6, 2026 • 10:41:02 AM',
-        tone: 'emerald',
-      },
-    ],
-  },
-  {
-    id: 'TXN-2026-88419',
-    gatewayRef: 'BNK-SL-7710293',
-    studentName: 'Kavindi Perera',
-    studentEmail: 'kavindi.p@student.lk',
-    organization: 'Horizon Tech Academy',
-    course: 'Applied Data Analytics',
-    enrollmentId: 'ENR-2026-3091',
-    enrollmentStatus: 'Pending',
-    enrollmentSync: 'Awaiting Review',
-    methodType: 'Bank Transfer',
-    methodDisplay: 'Bank Transfer',
-    methodFull: 'Direct Bank Transfer (Commercial Bank)',
-    gateway: 'Manual Bank Slip Verification',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 18500,
-    discount: 0,
-    gatewayFee: 0,
-    netSettled: 18500,
-    date: 'Dec 6, 2026',
-    time: '09:15 AM',
-    dateTimeFull: 'Dec 6, 2026 at 09:15 AM',
-    period: 'this_month',
-    status: 'Pending',
-    timeline: [
-      {
-        title: 'Awaiting Admin Verification',
-        description:
-          'Bank transfer slip uploaded by student. Paid course access remains locked until confirmed.',
-        timestamp: 'Dec 6, 2026 • 09:15:30 AM',
-        tone: 'amber',
-      },
-      {
-        title: 'Checkout Initiated',
-        description:
-          'Student selected Bank Transfer for Applied Data Analytics.',
-        timestamp: 'Dec 6, 2026 • 09:12:05 AM',
-        tone: 'emerald',
-      },
-    ],
-  },
-  {
-    id: 'TXN-2026-88415',
-    gatewayRef: 'PH-GW-99401822',
-    studentName: 'Nimali Fernando',
-    studentEmail: 'nimali.f@student.lk',
-    organization: 'Colombo Business Institute',
-    course: 'Enterprise Cloud Architecture',
-    enrollmentId: 'ENR-2026-3085',
-    enrollmentStatus: 'Active',
-    enrollmentSync: 'Access Granted',
-    methodType: 'Mastercard',
-    methodDisplay: 'Mastercard •••• 8810',
-    methodFull: 'Mastercard Credit •••• 8810',
-    gateway: 'Integrated Card Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 32000,
-    discount: 0,
-    gatewayFee: 960,
-    netSettled: 31040,
-    date: 'Dec 5, 2026',
-    time: '04:50 PM',
-    dateTimeFull: 'Dec 5, 2026 at 04:50 PM',
-    period: 'this_month',
-    status: 'Verified',
-    timeline: [
-      {
-        title: 'Course Access Granted',
-        description:
-          'Enrollment ENR-2026-3085 activated automatically after gateway confirmation.',
-        timestamp: 'Dec 5, 2026 • 04:50:12 PM',
-        tone: 'emerald',
-      },
-      {
-        title: 'Gateway Payment Authorized',
-        description:
-          'Mastercard settlement confirmed via PayHere (Ref: PH-GW-99401822).',
-        timestamp: 'Dec 5, 2026 • 04:50:08 PM',
-        tone: 'emerald',
-      },
-    ],
-  },
-  {
-    id: 'TXN-2026-88412',
-    gatewayRef: 'PH-GW-99401501',
-    studentName: 'Dinuka Silva',
-    studentEmail: 'dinuka.s@student.lk',
-    organization: 'Horizon Tech Academy',
-    course: 'Full-Stack React & Node.js',
-    enrollmentId: 'ENR-2026-3080',
-    enrollmentStatus: 'Blocked',
-    enrollmentSync: 'Access Blocked',
-    methodType: 'Visa',
-    methodDisplay: 'Visa •••• 1904',
-    methodFull: 'Visa Debit •••• 1904',
-    gateway: 'Integrated Card Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 25000,
-    discount: 0,
-    gatewayFee: 0,
-    netSettled: 0,
-    date: 'Dec 4, 2026',
-    time: '07:12 PM',
-    dateTimeFull: 'Dec 4, 2026 at 07:12 PM',
-    period: 'this_month',
-    status: 'Failed',
-    timeline: [
-      {
-        title: 'Payment Declined by Issuer',
-        description:
-          'Card authorization failed (insufficient funds). Course access remains blocked.',
-        timestamp: 'Dec 4, 2026 • 07:12:44 PM',
-        tone: 'red',
-      },
-      {
-        title: 'Checkout Initiated',
-        description:
-          'Student attempted paid enrollment for Full-Stack React & Node.js.',
-        timestamp: 'Dec 4, 2026 • 07:11:50 PM',
-        tone: 'emerald',
-      },
-    ],
-  },
-  {
-    id: 'TXN-2026-88408',
-    gatewayRef: 'PH-GW-99401190',
-    studentName: 'Tharindu Mendis',
-    studentEmail: 'tharindu.m@student.lk',
-    organization: 'NextGen IT Labs',
-    course: 'Applied Data Analytics',
-    enrollmentId: 'ENR-2026-3074',
-    enrollmentStatus: 'Revoked',
-    enrollmentSync: 'Access Revoked',
-    methodType: 'PayHere Wallet',
-    methodDisplay: 'PayHere Wallet',
-    methodFull: 'PayHere Digital Wallet',
-    gateway: 'Integrated Wallet Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 18500,
-    discount: 0,
-    gatewayFee: 555,
-    netSettled: 0,
-    date: 'Dec 3, 2026',
-    time: '02:28 PM',
-    dateTimeFull: 'Dec 3, 2026 at 02:28 PM',
-    period: 'this_month',
-    status: 'Refunded',
-    timeline: [
-      {
-        title: 'Full Refund Issued',
-        description:
-          'Admin processed refund of LKR 18,500.00; course access revoked.',
-        timestamp: 'Dec 4, 2026 • 10:15:00 AM',
-        tone: 'slate',
-      },
-      {
-        title: 'Gateway Payment Authorized',
-        description: 'Original payment verified via PayHere Wallet.',
-        timestamp: 'Dec 3, 2026 • 02:28:11 PM',
-        tone: 'emerald',
-      },
-    ],
-  },
-  {
-    id: 'TXN-2026-88401',
-    gatewayRef: 'PH-GW-99400912',
-    studentName: 'Sithmi Perera',
-    studentEmail: 'sithmi.p@student.lk',
-    organization: 'Colombo Business Institute',
-    course: 'Full-Stack React & Node.js',
-    enrollmentId: 'ENR-2026-3066',
-    enrollmentStatus: 'Active',
-    enrollmentSync: 'Access Granted',
-    methodType: 'Visa',
-    methodDisplay: 'Visa •••• 6721',
-    methodFull: 'Visa Credit •••• 6721',
-    gateway: 'Integrated Card Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 25000,
-    discount: 0,
-    gatewayFee: 750,
-    netSettled: 24250,
-    date: 'Dec 2, 2026',
-    time: '11:04 AM',
-    dateTimeFull: 'Dec 2, 2026 at 11:04 AM',
-    period: 'this_month',
-    status: 'Verified',
-    timeline: [
-      {
-        title: 'Course Access Granted',
-        description:
-          'Enrollment ENR-2026-3066 updated to Active after gateway confirmation.',
-        timestamp: 'Dec 2, 2026 • 11:04:19 AM',
-        tone: 'emerald',
-      },
-    ],
-  },
-];
+const PAYMENT_STATUS_TO_UI = {
+  VERIFIED: 'Verified',
+  PENDING: 'Pending',
+  FAILED: 'Failed',
+  REFUNDED: 'Refunded',
+};
 
-const MOCK_STUDENT_PAYMENTS = [
-  {
-    id: 'TXN-2026-88430',
-    gatewayRef: 'PH-GW-99403112',
-    course: 'Full-Stack React & Node.js',
-    organization: 'Horizon Tech Academy',
-    enrollmentId: 'ENR-2026-3108',
-    enrollmentStatus: 'Active',
-    accessLabel: 'Access Granted',
-    methodType: 'Visa',
-    methodDisplay: 'Visa •••• 4242',
-    methodFull: 'Visa Debit •••• 4242',
-    gateway: 'Integrated Card Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 25000,
-    discount: 0,
-    date: 'Dec 10, 2026',
-    time: '02:18 PM',
-    dateTimeFull: 'Dec 10, 2026 at 02:18 PM',
-    status: 'Verified',
-  },
-  {
-    id: 'TXN-2026-88424',
-    gatewayRef: 'BNK-SL-7710418',
-    course: 'Applied Data Analytics',
-    organization: 'Horizon Tech Academy',
-    enrollmentId: 'ENR-2026-3099',
-    enrollmentStatus: 'Pending',
-    accessLabel: 'Awaiting Verification',
-    methodType: 'Bank Transfer',
-    methodDisplay: 'Bank Transfer',
-    methodFull: 'Direct Bank Transfer (Commercial Bank)',
-    gateway: 'Manual Bank Slip Verification',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 18500,
-    discount: 0,
-    date: 'Dec 8, 2026',
-    time: '11:05 AM',
-    dateTimeFull: 'Dec 8, 2026 at 11:05 AM',
-    status: 'Pending',
-  },
-  {
-    id: 'TXN-2026-88392',
-    gatewayRef: 'PH-GW-99398420',
-    course: 'Enterprise Cloud Architecture',
-    organization: 'Colombo Business Institute',
-    enrollmentId: 'ENR-2026-3041',
-    enrollmentStatus: 'Active',
-    accessLabel: 'Access Granted',
-    methodType: 'Mastercard',
-    methodDisplay: 'Mastercard •••• 8810',
-    methodFull: 'Mastercard Credit •••• 8810',
-    gateway: 'Integrated Card Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 32000,
-    discount: 0,
-    date: 'Nov 24, 2026',
-    time: '04:40 PM',
-    dateTimeFull: 'Nov 24, 2026 at 04:40 PM',
-    status: 'Verified',
-  },
-  {
-    id: 'TXN-2026-88351',
-    gatewayRef: 'PH-GW-99391004',
-    course: 'Cybersecurity & IS Audit Essentials',
-    organization: 'Colombo Business Institute',
-    enrollmentId: 'ENR-2026-2988',
-    enrollmentStatus: 'Active',
-    accessLabel: 'Access Granted',
-    methodType: 'PayHere Wallet',
-    methodDisplay: 'PayHere Wallet',
-    methodFull: 'PayHere Digital Wallet',
-    gateway: 'Integrated Wallet Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 22000,
-    discount: 2000,
-    date: 'Nov 12, 2026',
-    time: '09:30 AM',
-    dateTimeFull: 'Nov 12, 2026 at 09:30 AM',
-    status: 'Verified',
-  },
-  {
-    id: 'TXN-2026-88310',
-    gatewayRef: 'PH-GW-99384219',
-    course: 'Database Design with MySQL & Prisma',
-    organization: 'Horizon Tech Academy',
-    enrollmentId: 'ENR-2026-2915',
-    enrollmentStatus: 'Blocked',
-    accessLabel: 'Payment Declined',
-    methodType: 'Visa',
-    methodDisplay: 'Visa •••• 1904',
-    methodFull: 'Visa Debit •••• 1904',
-    gateway: 'Integrated Card Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 15000,
-    discount: 0,
-    date: 'Oct 29, 2026',
-    time: '06:12 PM',
-    dateTimeFull: 'Oct 29, 2026 at 06:12 PM',
-    status: 'Failed',
-  },
-  {
-    id: 'TXN-2026-88274',
-    gatewayRef: 'PH-GW-99379102',
-    course: 'Legacy SQL Administration 2024',
-    organization: 'Horizon Tech Academy',
-    enrollmentId: 'ENR-2026-2860',
-    enrollmentStatus: 'Revoked',
-    accessLabel: 'Refund Processed',
-    methodType: 'PayHere Wallet',
-    methodDisplay: 'PayHere Wallet',
-    methodFull: 'PayHere Digital Wallet',
-    gateway: 'Integrated Wallet Gateway (PayHere)',
-    currency: 'LKR (Sri Lankan Rupee)',
-    amount: 15000,
-    discount: 0,
-    date: 'Oct 14, 2026',
-    time: '01:55 PM',
-    dateTimeFull: 'Oct 14, 2026 at 01:55 PM',
-    status: 'Refunded',
-  },
-];
+const ENROLLMENT_STATUS_TO_UI = {
+  ACTIVE: 'Active',
+  PENDING: 'Pending',
+  REJECTED: 'Rejected',
+  BLOCKED: 'Blocked',
+  REVOKED: 'Revoked',
+  COMPLETED: 'Completed',
+};
+
+const SYNC_BY_STATUS = {
+  VERIFIED: 'Access Granted',
+  PENDING: 'Awaiting Review',
+  FAILED: 'Access Blocked',
+  REFUNDED: 'Access Revoked',
+};
+
+const ACCESS_LABEL_BY_STATUS = {
+  VERIFIED: 'Access Granted',
+  PENDING: 'Awaiting Verification',
+  FAILED: 'Payment Declined',
+  REFUNDED: 'Refund Processed',
+};
+
+const formatDate = (value) => {
+  if (!value) return '—';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '—';
+  return d.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  });
+};
+
+const formatTime = (value) => {
+  if (!value) return '';
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+};
+
+const isCurrentMonth = (value) => {
+  if (!value) return false;
+  const d = new Date(value);
+  const now = new Date();
+  return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+};
+
+const mapApiPaymentToUi = (p) => {
+  if (!p) return null;
+  const dateStr = formatDate(p.paidAt || p.createdAt);
+  const timeStr = formatTime(p.paidAt || p.createdAt);
+  const rawStatus = String(p.status || 'PENDING').toUpperCase();
+
+  return {
+    id: p.transactionId || String(p.id),
+    numericId: p.id,
+    gatewayRef: p.gatewayRef || '—',
+    studentName: p.student?.name || 'Student',
+    studentEmail: p.student?.email || '',
+    organization: p.organization?.name || 'Platform HQ',
+    course: p.course?.title || 'Course',
+    enrollmentId: p.enrollment?.enrollmentCode || '—',
+    enrollmentStatus:
+      ENROLLMENT_STATUS_TO_UI[p.enrollment?.status] ||
+      (rawStatus === 'VERIFIED' ? 'Active' : 'Pending'),
+    enrollmentSync: SYNC_BY_STATUS[rawStatus] || 'Awaiting Review',
+    accessLabel: ACCESS_LABEL_BY_STATUS[rawStatus] || 'Awaiting Verification',
+    methodType: p.methodType || 'Card',
+    methodDisplay: p.methodDisplay || p.methodType || 'Card',
+    methodFull: p.methodFull || p.methodDisplay || p.methodType || 'Card',
+    gateway: p.gateway || 'PayHere',
+    currency: p.currency === 'LKR' ? 'LKR (Sri Lankan Rupee)' : p.currency || 'LKR',
+    amount: Number(p.amount ?? 0),
+    discount: Number(p.discount ?? 0),
+    gatewayFee: Number(p.gatewayFee ?? 0),
+    netSettled: Number(p.netSettled ?? 0),
+    date: dateStr,
+    time: timeStr,
+    dateTimeFull: timeStr ? `${dateStr} at ${timeStr}` : dateStr,
+    period: isCurrentMonth(p.paidAt || p.createdAt) ? 'this_month' : 'older',
+    status: PAYMENT_STATUS_TO_UI[rawStatus] || p.status || 'Pending',
+    timeline: (p.timeline || []).map((event) => ({
+      title: event.title,
+      description: event.description,
+      timestamp: `${formatDate(event.createdAt)} • ${formatTime(event.createdAt)}`,
+      tone: event.tone === 'rose' ? 'red' : event.tone || 'emerald',
+    })),
+  };
+};
 
 export function exportPaymentsCsv(rows, filename = 'online-lms-payments.csv') {
   const header = [
@@ -417,7 +140,7 @@ export function exportPaymentsCsv(rows, filename = 'online-lms-payments.csv') {
       r.course,
       r.methodDisplay,
       r.amount,
-      r.date + ' ' + r.time,
+      `${r.date} ${r.time}`,
       r.enrollmentSync,
       r.status,
     ]),
@@ -425,9 +148,7 @@ export function exportPaymentsCsv(rows, filename = 'online-lms-payments.csv') {
 
   const csvContent = csvRows
     .map((line) =>
-      line
-        .map((cell) => '"' + String(cell ?? '').replace(/"/g, '""') + '"')
-        .join(',')
+      line.map((cell) => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
     )
     .join('\n');
 
@@ -443,131 +164,95 @@ export function exportPaymentsCsv(rows, filename = 'online-lms-payments.csv') {
 const paymentService = {
   async getPayments(params = {}) {
     try {
-      const response = await api.get('/admin/payments', { params });
-      return response.data;
-    } catch {
-      const verified = MOCK_PAYMENTS.filter((p) => p.status === 'Verified');
-      const pending = MOCK_PAYMENTS.filter((p) => p.status === 'Pending');
-      const failed = MOCK_PAYMENTS.filter((p) => p.status === 'Failed');
-      const failedOrRefunded = MOCK_PAYMENTS.filter(
-        (p) => p.status === 'Failed' || p.status === 'Refunded'
-      );
+      const response = await api.get('/admin/payments', {
+        params: { page: 1, limit: 100, ...params },
+      });
+      const payload = response.data?.data || {};
+      const payments = (payload.payments || []).map(mapApiPaymentToUi);
+      const s = payload.summary || {};
 
-      const verifiedRevenue = verified.reduce((sum, p) => sum + p.amount, 0);
-      const verifiedNet = verified.reduce((sum, p) => sum + p.netSettled, 0);
-      const pendingAmount = pending.reduce((sum, p) => sum + p.amount, 0);
-      const failedRefundedAmount = failedOrRefunded.reduce(
-        (sum, p) => sum + p.amount,
-        0
-      );
-      const grossVolume = MOCK_PAYMENTS.reduce((sum, p) => sum + p.amount, 0);
+      const failedRefundedAmount = payments
+        .filter((p) => p.status === 'Failed' || p.status === 'Refunded')
+        .reduce((sum, p) => sum + p.amount, 0);
+
+      const grossVolume = payments.reduce((sum, p) => sum + p.amount, 0);
 
       return {
-        payments: [...MOCK_PAYMENTS],
+        payments,
         summary: {
-          totalRecords: MOCK_PAYMENTS.length,
-          verifiedRevenue,
-          verifiedCount: verified.length,
-          pendingCount: pending.length,
-          pendingAmount,
-          failedCount: failed.length,
+          totalRecords: s.totalTransactions ?? payments.length,
+          verifiedRevenue: Number(s.verifiedRevenue ?? 0),
+          verifiedCount: s.verifiedCount ?? 0,
+          pendingCount: s.pendingCount ?? 0,
+          pendingAmount: Number(s.pendingAmount ?? 0),
+          failedCount: s.failedCount ?? 0,
           grossVolume,
-          verifiedNet,
+          verifiedNet: Number(s.totalNetSettled ?? 0),
           failedRefundedAmount,
         },
       };
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to load payment records.'));
     }
   },
 
   async getPaymentById(id) {
     try {
-      const response = await api.get('/admin/payments/' + id);
-      return response.data;
-    } catch {
-      const found = MOCK_PAYMENTS.find((p) => String(p.id) === String(id));
-      if (!found) throw new Error('Payment record not found.');
-      return { ...found, timeline: [...(found.timeline || [])] };
+      const response = await api.get(`/admin/payments/${id}`);
+      const payment = response.data?.data?.payment;
+      if (!payment) throw new Error('Payment record not found.');
+      return mapApiPaymentToUi(payment);
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Unable to load payment details.'));
+    }
+  },
+
+  async verifyPayment(id, note = '') {
+    try {
+      const response = await api.patch(`/admin/payments/${id}/verify`, { note });
+      return mapApiPaymentToUi(response.data?.data?.payment);
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to verify payment.'));
     }
   },
 
   async issueRefund(id, reason = 'Requested by administrator') {
     try {
-      const response = await api.post('/admin/payments/' + id + '/refund', {
+      const response = await api.patch(`/admin/payments/${id}/refund`, {
         reason,
+        revokeAccess: true,
       });
-      return response.data;
-    } catch {
-      let updated = null;
-      const nowLabel = new Date().toLocaleString('en-US', {
-        month: 'short',
-        day: 'numeric',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-
-      MOCK_PAYMENTS = MOCK_PAYMENTS.map((p) => {
-        if (String(p.id) !== String(id)) return p;
-        updated = {
-          ...p,
-          status: 'Refunded',
-          enrollmentStatus: 'Revoked',
-          enrollmentSync: 'Access Revoked',
-          netSettled: 0,
-          timeline: [
-            {
-              title: 'Full Refund Issued',
-              description:
-                'LKR ' +
-                p.amount.toLocaleString() +
-                '.00 refunded (' +
-                reason +
-                '). Course access revoked.',
-              timestamp: nowLabel,
-              tone: 'slate',
-            },
-            ...(p.timeline || []),
-          ],
-        };
-        return updated;
-      });
-
-      if (!updated) throw new Error('Payment record not found.');
-      return updated;
+      return mapApiPaymentToUi(response.data?.data?.payment);
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to process refund.'));
     }
   },
 
   async getStudentPayments(params = {}) {
     try {
-      const response = await api.get('/student/payments', { params });
-      return response.data;
-    } catch {
-      const verified = MOCK_STUDENT_PAYMENTS.filter(
-        (p) => p.status === 'Verified'
-      );
-      const pending = MOCK_STUDENT_PAYMENTS.filter(
-        (p) => p.status === 'Pending'
-      );
-      const failedOrRefunded = MOCK_STUDENT_PAYMENTS.filter(
-        (p) => p.status === 'Failed' || p.status === 'Refunded'
-      );
+      const response = await api.get('/student/payments', {
+        params: { page: 1, limit: 100, ...params },
+      });
+      const payload = response.data?.data || {};
+      const payments = (payload.payments || []).map(mapApiPaymentToUi);
+      const s = payload.summary || {};
 
-      const totalPaid = verified.reduce(
-        (sum, p) => sum + (p.amount - (p.discount || 0)),
-        0
-      );
-      const pendingAmount = pending.reduce((sum, p) => sum + p.amount, 0);
+      const pendingAmount = payments
+        .filter((p) => p.status === 'Pending')
+        .reduce((sum, p) => sum + p.amount, 0);
 
       return {
-        payments: [...MOCK_STUDENT_PAYMENTS],
+        payments,
         summary: {
-          totalPaid,
-          verifiedCount: verified.length,
-          pendingCount: pending.length,
+          totalPaid: Number(s.totalSpent ?? 0),
+          verifiedCount: s.verifiedCount ?? 0,
+          pendingCount: s.pendingCount ?? 0,
           pendingAmount,
-          failedRefundedCount: failedOrRefunded.length,
+          failedRefundedCount: (s.failedCount ?? 0) + (s.refundedCount ?? 0),
         },
       };
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to load your payment history.'));
     }
   },
 };
