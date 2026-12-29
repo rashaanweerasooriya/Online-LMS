@@ -51,9 +51,14 @@ export default function Register() {
 
     try {
       setLoading(true);
-      await register({ ...form, role });
+      const data = await register({ ...form, role });
       navigate('/verify-email', {
-        state: { name: form.name, email: form.email, role },
+        state: {
+          name: form.name,
+          email: form.email,
+          role,
+          devOtp: data?.devOtp || '',
+        },
       });
     } catch (err) {
       setError(err.message || 'Unable to register right now.');

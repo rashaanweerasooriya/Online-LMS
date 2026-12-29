@@ -2,19 +2,25 @@ import { useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Mail, CheckCircle2, ArrowLeft } from 'lucide-react';
 import AuthLayout from '../../layouts/AuthLayout';
+import { useAuth } from '../../context/AuthContext';
 
 export default function VerifyEmail() {
   const { state } = useLocation();
   const navigate = useNavigate();
+  const { verifyEmail, resendOtp } = useAuth();
   const inputRefs = useRef([]);
 
-  const email = state?.email || 'student@lms.lk';
+  const email = state?.email || '';
   const name = state?.name || 'New Member';
   const role = state?.role || 'STUDENT';
 
   const [code, setCode] = useState(['', '', '', '', '', '']);
+  const [devOtp, setDevOtp] = useState(state?.devOtp || '');
   const [verified, setVerified] = useState(false);
   const [error, setError] = useState('');
+  const [info, setInfo] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
 
   const handleDigit = (idx, value) => {
     const clean = value.replace(/\D/g, '').slice(-1);
@@ -57,14 +63,46 @@ export default function VerifyEmail() {
     inputRefs.current[focusIdx]?.focus();
   };
 
-  const handleVerify = (e) => {
+  const handleVerify = async (e) => {
     e.preventDefault();
-    if (code.join('').length < 6) {
+    if (!email) {
+      setError('Missing email address. Please register again.');
+      return;
+    }
+    const otp = code.join('');
+    if (otp.length < 6) {
       setError('Please enter the complete 6-digit verification code.');
       return;
     }
-    setError('');
-    setVerified(true);
+
+    try {
+      setSubmitting(true);
+      setError('');
+      await verifyEmail(email, otp);
+      setVerified(true);
+    } catch (err) {
+      setError(err.message || 'Verification failed. Please check your code.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResend = async () => {
+    if (!email) return;
+    try {
+      setResending(true);
+      setError('');
+      setInfo('');
+      const data = await resendOtp(email);
+      if (data?.devOtp) {
+        setDevOtp(data.devOtp);
+      }
+      setInfo('A new 6-digit verification code has been sent.');
+    } catch (err) {
+      setError(err.message || 'Failed to resend code.');
+    } finally {
+      setResending(false);
+    }
   };
 
   return (
@@ -86,12 +124,24 @@ export default function VerifyEmail() {
             <p className="text-[14px] text-[#64748B] mb-3">
               We sent a 6-digit verification code to your email address.
             </p>
-            <div className="inline-flex items-center gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-[#0F172A] mb-6">
-              <span>{email}</span>
+            <div className="inline-flex items-center gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-[#0F172A] mb-5">
+              <span>{email || 'No email provided'}</span>
               <Link to="/register" className="text-[#2563EB] text-[12px] hover:underline">
                 Change
               </Link>
             </div>
+
+            {devOtp && (
+              <div className="mb-4 rounded-[6px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-[12px] text-[#1D4ED8]">
+                Dev OTP Code: <strong className="font-mono tracking-widest">{devOtp}</strong>
+              </div>
+            )}
+
+            {info && (
+              <p className="text-[13px] text-[#15803D] bg-[#DCFCE7] rounded-[6px] py-2 px-3 mb-4">
+                {info}
+              </p>
+            )}
 
             {error && (
               <p className="text-[13px] text-[#DC2626] bg-[#FEE2E2] rounded-[6px] py-2 px-3 mb-4">
@@ -121,16 +171,22 @@ export default function VerifyEmail() {
               </div>
               <button
                 type="submit"
-                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium mb-4 cursor-pointer"
+                disabled={submitting}
+                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium mb-4 cursor-pointer disabled:opacity-50"
               >
-                Verify Email
+                {submitting ? 'Verifying...' : 'Verify Email'}
               </button>
             </form>
 
             <p className="text-[13px] text-[#64748B] mb-5">
               Didn&apos;t receive the code?{' '}
-              <button type="button" className="text-[#2563EB] font-medium hover:underline cursor-pointer">
-                Resend Code
+              <button
+                type="button"
+                disabled={resending}
+                onClick={handleResend}
+                className="text-[#2563EB] font-medium hover:underline cursor-pointer disabled:opacity-50"
+              >
+                {resending ? 'Sending...' : 'Resend Code'}
               </button>
             </p>
             <Link
