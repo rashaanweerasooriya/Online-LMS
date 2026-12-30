@@ -7,19 +7,225 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Course {
-  id      String         @id @db.VarChar(160)
-  title   String         @db.VarChar(160)
-  modules CourseModule[]
+enum Role {
+  ADMIN
+  INSTRUCTOR
+  STUDENT
+}
 
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+  SUSPENDED
+}
+
+enum OrganizationStatus {
+  ACTIVE
+  INACTIVE
+  PENDING
+}
+
+enum CategoryStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum CourseStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum EnrollmentStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  BLOCKED
+  REVOKED
+  COMPLETED
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  FAILED
+  REFUNDED
+}
+
+enum AttendanceStatus {
+  Present
+  Late
+  Absent
+  Leave
+}
+
+model Organization {
+  id        Int                @id @default(autoincrement())
+  code      String             @unique
+  name      String
+  email     String             @unique
+  phone     String?
+  address   String?            @db.Text
+  website   String?
+  logoUrl   String?            @db.LongText
+  status    OrganizationStatus @default(ACTIVE)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+
+  users    User[]
+  courses  Course[]
+  payments Payment[]
+}
+
+model User {
+  id             Int        @id @default(autoincrement())
+  name           String
+  email          String     @unique
+  passwordHash   String
+  role           Role       @default(STUDENT)
+  status         UserStatus @default(ACTIVE)
+  phone          String?
+  avatarUrl      String?    @db.LongText
+  qualification  String?
+  expertise      String?
+  emailVerified  Boolean    @default(false)
+  otpCode        String?
+  otpExpiresAt   DateTime?
+  organizationId Int?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt
+
+  organization      Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  instructedCourses Course[]      @relation("InstructorCourses")
+  enrollments       Enrollment[]
+  payments          Payment[]
+
+  @@index([organizationId])
+  @@index([role])
+}
+
+model Category {
+  id          Int            @id @default(autoincrement())
+  name        String         @unique
+  slug        String         @unique
+  description String?        @db.Text
+  status      CategoryStatus @default(ACTIVE)
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  courses Course[]
+}
+
+model Course {
+  id             Int          @id @default(autoincrement())
+  code           String       @unique
+  title          String
+  description    String?      @db.Text
+  thumbnailUrl   String?      @db.LongText
+  price          Decimal      @default(0.00) @db.Decimal(10, 2)
+  isFree         Boolean      @default(false)
+  level          String       @default("Beginner")
+  duration       String?
+  maxEnrollments Int          @default(250)
+  status         CourseStatus @default(DRAFT)
+  categoryId     Int?
+  organizationId Int?
+  instructorId   Int?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  category           Category?           @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  organization       Organization?       @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  instructor         User?               @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: SetNull)
+  enrollments        Enrollment[]
+  payments           Payment[]
+  modules            CourseModule[]
   attendanceStudents AttendanceStudent[]
 
-  @@map("courses")
+  @@index([categoryId])
+  @@index([organizationId])
+  @@index([instructorId])
+}
+
+model Enrollment {
+  id             Int              @id @default(autoincrement())
+  enrollmentCode String           @unique
+  studentId      Int
+  courseId       Int
+  status         EnrollmentStatus @default(PENDING)
+  progress       Int              @default(0)
+  enrolledAt     DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  student  User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@unique([studentId, courseId])
+  @@index([courseId])
+}
+
+model Payment {
+  id             Int           @id @default(autoincrement())
+  transactionId  String        @unique
+  gatewayRef     String?       @unique
+  studentId      Int
+  courseId       Int
+  enrollmentId   Int?
+  organizationId Int?
+  amount         Decimal       @db.Decimal(10, 2)
+  discount       Decimal       @default(0.00) @db.Decimal(10, 2)
+  gatewayFee     Decimal       @default(0.00) @db.Decimal(10, 2)
+  netSettled     Decimal       @default(0.00) @db.Decimal(10, 2)
+  currency       String        @default("LKR")
+  methodType     String
+  methodDisplay  String
+  methodFull     String?
+  gateway        String        @default("PayHere")
+  status         PaymentStatus @default(PENDING)
+  refundReason   String?       @db.Text
+  refundedAt     DateTime?
+  paidAt         DateTime      @default(now())
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  student      User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  course       Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  enrollment   Enrollment?       @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
+  organization Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  timeline     PaymentTimeline[]
+
+  @@index([studentId])
+  @@index([courseId])
+  @@index([enrollmentId])
+  @@index([organizationId])
+  @@index([status])
+}
+
+model PaymentTimeline {
+  id        Int      @id @default(autoincrement())
+  paymentId Int
+  title     String
+  description String @db.Text
+  tone      String   @default("emerald")
+  createdAt DateTime @default(now())
+
+  payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId])
+}
+
+model SystemSetting {
+  id        Int      @id @default(autoincrement())
+  key       String   @unique
+  value     Json
+  updatedAt DateTime @updatedAt
 }
 
 model CourseModule {
   id          String @id @default(uuid()) @db.VarChar(36)
-  courseId    String @map("course_id") @db.VarChar(160)
+  courseId    Int    @map("course_id")
   title       String @db.VarChar(160)
   description String @db.Text
   objectives  String @db.Text
@@ -86,24 +292,16 @@ model LiveClass {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  module CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
-
+  module          CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   attendanceMarks AttendanceMark[]
 
   @@index([moduleId, startsAt])
   @@map("live_classes")
 }
 
-enum AttendanceStatus {
-  Present
-  Late
-  Absent
-  Leave
-}
-
 model AttendanceStudent {
   id       String @id @default(uuid()) @db.VarChar(36)
-  courseId String @map("course_id") @db.VarChar(160)
+  courseId Int    @map("course_id")
   name     String @db.VarChar(120)
   email    String @db.VarChar(191)
 
