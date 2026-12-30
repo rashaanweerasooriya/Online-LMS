@@ -1,90 +1,41 @@
-import { readCourseContent } from './courseContentStore.js';
-import { readLiveClasses } from './liveClassesStore.js';
+import api from "./api";
 
-export const attendanceStatuses = ['Present', 'Late', 'Absent', 'Leave'];
+export const attendanceStatuses = ["Present", "Late", "Absent", "Leave"];
 
-const demoRoster = [
-  { id: 'nethmi', name: 'Nethmi Perera' },
-  { id: 'akeel', name: 'Akeel Fernando' },
-  { id: 'ashen', name: 'Ashen Bandara' },
-  { id: 'sahan', name: 'Sahan Arachchi' },
-  { id: 'krishan', name: 'Krishan Fernando' },
-  { id: 'saman', name: 'Saman Silva' },
-  { id: 'hirusha', name: 'Hirusha Lakma' },
-].map((student) => ({ ...student, email: `${student.id}@example.test` }));
+function attendancePath() {
+  const base = (api.defaults.baseURL ?? "").replace(/\/+$/, "");
 
-const orientation = {
-  id: 'attendance-demo-orientation',
-  topic: 'Web Development Orientation',
-  courseId: 'web-development-fundamentals',
-  date: '2026-11-29',
-};
-
-export function attendanceSessions(userId) {
-  const courses = new Map(readCourseContent(userId).map(({ id, title }) => [id, title]));
-
-  return [orientation, ...readLiveClasses(userId)].map(({ id, topic, courseId, date }) => ({
-    id,
-    topic,
-    courseId,
-    date,
-    courseTitle: courses.get(courseId) ?? 'Course unavailable',
-    students: demoRoster,
-  }));
+  return `${base.endsWith("/v1") ? "" : "/v1"}/attendance`;
 }
 
-export function demoAttendanceMarks(sessionId) {
-  if (sessionId !== orientation.id) return {};
-
-  return {
-    nethmi: 'Late',
-    akeel: 'Present',
-    ashen: 'Present',
-    sahan: 'Absent',
-    krishan: 'Leave',
-    saman: 'Present',
-    hirusha: 'Late',
-  };
-}
-
-function storageKey(userId) {
-  return `lms_attendance_v1:${userId}`;
-}
-
-export function readAttendance(userId) {
-  try {
-    const records = JSON.parse(localStorage.getItem(storageKey(userId)));
-    if (Array.isArray(records)) return records;
-  } catch {
-    // Demo sessions can still render when local storage is unavailable.
+function validate(data) {
+  if (!Array.isArray(data?.sessions) || !Array.isArray(data?.records)) {
+    throw new Error("Invalid attendance response.");
   }
 
-  return [];
+  return data;
 }
 
-export function saveAttendance(userId, sessionId, marks) {
-  const session = attendanceSessions(userId).find(({ id }) => id === sessionId);
-  if (!session) throw new Error('This class is no longer available.');
+export async function readAttendance(signal) {
+  const { data } = await api.get(attendancePath(), { signal });
 
-  const students = session.students.map((student) => {
-    const status = marks[student.id];
+  return validate(data.data);
+}
 
-    if (!attendanceStatuses.includes(status)) {
-      throw new Error('Select an attendance status for every student before saving.');
-    }
+export async function addAttendanceStudent(courseId, values) {
+  const { data } = await api.post(
+    `${attendancePath()}/courses/${encodeURIComponent(courseId)}/students`,
+    values,
+  );
 
-    return { ...student, status };
-  });
+  return validate(data.data);
+}
 
-  // Store the class and roster snapshot so reports survive edits or removals.
-  const record = { ...session, students, savedAt: new Date().toISOString() };
-  const next = [record, ...readAttendance(userId).filter(({ id }) => id !== sessionId)];
+export async function saveAttendance(sessionId, marks) {
+  const { data } = await api.put(
+    `${attendancePath()}/classes/${encodeURIComponent(sessionId)}`,
+    { marks },
+  );
 
-  try {
-    localStorage.setItem(storageKey(userId), JSON.stringify(next));
-  } catch {
-    throw new Error('Could not save attendance in this browser. Check storage settings and try again.');
-  }
-
-  return next;
+  return validate(data.data);
 }

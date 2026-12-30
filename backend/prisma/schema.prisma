@@ -1,15 +1,130 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
-  provider = "prisma-client"
-  output   = "../src/generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "mysql"
   url      = env("DATABASE_URL")
+}
+
+model Course {
+  id      String         @id @db.VarChar(160)
+  title   String         @db.VarChar(160)
+  modules CourseModule[]
+
+  attendanceStudents AttendanceStudent[]
+
+  @@map("courses")
+}
+
+model CourseModule {
+  id          String @id @default(uuid()) @db.VarChar(36)
+  courseId    String @map("course_id") @db.VarChar(160)
+  title       String @db.VarChar(160)
+  description String @db.Text
+  objectives  String @db.Text
+  position    Int
+
+  course      Course      @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons     Lesson[]
+  liveClasses LiveClass[]
+
+  @@unique([courseId, position])
+  @@map("course_modules")
+}
+
+model Lesson {
+  id           String    @id @default(uuid()) @db.VarChar(36)
+  moduleId     String    @map("module_id") @db.VarChar(36)
+  title        String    @db.VarChar(160)
+  description  String    @db.Text
+  type         String    @default("Reading") @db.VarChar(50)
+  duration     Int       @default(0)
+  content      String?   @db.LongText
+  videoUrl     String?   @map("video_url") @db.Text
+  availability String    @default("draft") @db.VarChar(20)
+  publishAt    DateTime? @map("publish_at")
+  position     Int
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  module    CourseModule       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+  materials LearningMaterial[]
+
+  @@unique([moduleId, position])
+  @@map("lessons")
+}
+
+model LearningMaterial {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  lessonId    String   @map("lesson_id") @db.VarChar(36)
+  title       String   @db.VarChar(120)
+  description String   @db.Text
+  type        String   @db.VarChar(20)
+  fileName    String   @map("file_name") @db.VarChar(255)
+  mimeType    String   @map("mime_type") @db.VarChar(120)
+  size        Int
+  fileData    Bytes    @map("file_data") @db.LongBlob
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  lesson Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@index([lessonId])
+  @@map("learning_materials")
+}
+
+model LiveClass {
+  id           String   @id @default(uuid()) @db.VarChar(36)
+  moduleId     String   @map("module_id") @db.VarChar(36)
+  topic        String   @db.VarChar(120)
+  startsAt     DateTime @map("starts_at")
+  duration     Int
+  meetingUrl   String   @map("meeting_url") @db.Text
+  recordingUrl String   @map("recording_url") @db.Text
+  description  String   @db.Text
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  module CourseModule @relation(fields: [moduleId], references: [id], onDelete: Cascade)
+
+  attendanceMarks AttendanceMark[]
+
+  @@index([moduleId, startsAt])
+  @@map("live_classes")
+}
+
+enum AttendanceStatus {
+  Present
+  Late
+  Absent
+  Leave
+}
+
+model AttendanceStudent {
+  id       String @id @default(uuid()) @db.VarChar(36)
+  courseId String @map("course_id") @db.VarChar(160)
+  name     String @db.VarChar(120)
+  email    String @db.VarChar(191)
+
+  course Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  marks  AttendanceMark[]
+
+  @@unique([courseId, email])
+  @@map("attendance_students")
+}
+
+model AttendanceMark {
+  id          String           @id @default(uuid()) @db.VarChar(36)
+  liveClassId String           @map("live_class_id") @db.VarChar(36)
+  studentId   String           @map("student_id") @db.VarChar(36)
+  status      AttendanceStatus
+  updatedAt   DateTime         @updatedAt
+
+  liveClass LiveClass         @relation(fields: [liveClassId], references: [id], onDelete: Cascade)
+  student   AttendanceStudent @relation(fields: [studentId], references: [id], onDelete: Cascade)
+
+  @@unique([liveClassId, studentId])
+  @@index([studentId])
+  @@map("attendance_marks")
 }

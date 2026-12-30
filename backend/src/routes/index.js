@@ -1,10 +1,30 @@
-const express = require('express');
-const { sendSuccess } = require('../utils/apiResponse');
+const express = require("express");
+
+const { sendSuccess } = require("../utils/apiResponse");
+
+const moduleRoutes = require("./moduleRoutes");
+const lessonRoutes = require("./lessonRoutes");
+const materialRoutes = require("./materialRoutes");
+const liveClassRoutes = require("./liveClassRoutes");
+const attendanceRoutes = require("./attendanceRoutes");
 
 const router = express.Router();
 
-router.get('/health', (req, res) => {
-  return sendSuccess(res, { status: 'UP', timestamp: new Date().toISOString() }, 'Online-LMS API is running');
+router.get("/health", (req, res) => {
+  return sendSuccess(
+    res,
+    {
+      status: "UP",
+      timestamp: new Date().toISOString(),
+    },
+    "Online-LMS API is running",
+  );
 });
+
+router.use(moduleRoutes);
+router.use(lessonRoutes);
+router.use(materialRoutes);
+router.use(liveClassRoutes);
+router.use(attendanceRoutes);
 
 module.exports = router;
