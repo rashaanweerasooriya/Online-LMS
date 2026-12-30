@@ -1,4 +1,4 @@
-import api from './api';
+import api, { getApiErrorMessage } from './api';
 
 export const CATEGORY_ACCENT_COLORS = [
   {
@@ -45,6 +45,13 @@ export const CATEGORY_ACCENT_COLORS = [
   },
 ];
 
+const ACCENT_CYCLE = ['blue', 'emerald', 'amber', 'purple', 'sky'];
+
+const STATUS_TO_UI = {
+  ACTIVE: 'Active',
+  INACTIVE: 'Inactive',
+};
+
 export function getAccentStyle(colorKey = 'blue') {
   return (
     CATEGORY_ACCENT_COLORS.find((c) => c.key === colorKey) ||
@@ -72,285 +79,100 @@ export function generateShortCode(name = '') {
   return `${words[0][0]}${words[1][0]}`.toUpperCase();
 }
 
-let MOCK_CATEGORIES = [
-  {
-    id: 'CAT-001',
-    name: 'Software Engineering',
-    shortLabel: 'Software Eng.',
-    slug: 'software-engineering',
-    shortCode: 'SE',
-    description:
-      'Full-stack web development, REST APIs, relational database modeling, and modern JavaScript/TypeScript frameworks.',
-    coursesCount: 16,
-    studentsCount: 1140,
-    displayOrder: 1,
-    accentColor: 'blue',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-002',
-    name: 'Data Science & Analytics',
-    shortLabel: 'Data Science',
-    slug: 'data-science-analytics',
-    shortCode: 'DS',
-    description:
-      'Python data analysis, SQL reporting, Power BI dashboards, and machine learning.',
-    coursesCount: 11,
-    studentsCount: 620,
-    displayOrder: 2,
-    accentColor: 'emerald',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-003',
-    name: 'UI/UX & Product Design',
-    shortLabel: 'UI/UX Design',
-    slug: 'ui-ux-product-design',
-    shortCode: 'UX',
-    description:
-      'Design systems, Figma prototyping, accessibility standards, and user research.',
-    coursesCount: 8,
-    studentsCount: 490,
-    displayOrder: 3,
-    accentColor: 'amber',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-004',
-    name: 'Cloud Computing',
-    shortLabel: 'Cloud Computing',
-    slug: 'cloud-computing',
-    shortCode: 'CC',
-    description:
-      'Enterprise cloud architecture, container orchestration, and DevOps pipelines.',
-    coursesCount: 7,
-    studentsCount: 340,
-    displayOrder: 4,
-    accentColor: 'purple',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-005',
-    name: 'Cybersecurity & IS Audit',
-    shortLabel: 'Cybersecurity',
-    slug: 'cybersecurity-is-audit',
-    shortCode: 'CS',
-    description:
-      'Network defense, OWASP security hardening, governance, risk, and information systems auditing.',
-    coursesCount: 2,
-    studentsCount: 180,
-    displayOrder: 5,
-    accentColor: 'sky',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-006',
-    name: 'Business & Management',
-    shortLabel: 'Business Mgmt.',
-    slug: 'business-management',
-    shortCode: 'BM',
-    description:
-      'Strategic leadership, financial risk analysis, operations management, and corporate governance.',
-    coursesCount: 1,
-    studentsCount: 120,
-    displayOrder: 6,
-    accentColor: 'blue',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-007',
-    name: 'Mobile App Development',
-    shortLabel: 'Mobile Dev.',
-    slug: 'mobile-app-development',
-    shortCode: 'MD',
-    description:
-      'Cross-platform mobile apps with Flutter and React Native, state architecture, and app deployment.',
-    coursesCount: 1,
-    studentsCount: 110,
-    displayOrder: 7,
-    accentColor: 'emerald',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-008',
-    name: 'Artificial Intelligence',
-    shortLabel: 'AI & ML',
-    slug: 'artificial-intelligence',
-    shortCode: 'AI',
-    description:
-      'Applied machine learning models, natural language processing, and generative AI integrations.',
-    coursesCount: 1,
-    studentsCount: 95,
-    displayOrder: 8,
-    accentColor: 'purple',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-009',
-    name: 'DevOps & Automation',
-    shortLabel: 'DevOps',
-    slug: 'devops-automation',
-    shortCode: 'DO',
-    description:
-      'CI/CD pipelines, Docker containers, infrastructure as code, and production monitoring.',
-    coursesCount: 1,
-    studentsCount: 75,
-    displayOrder: 9,
-    accentColor: 'sky',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-010',
-    name: 'ERP & Enterprise Systems',
-    shortLabel: 'ERP Systems',
-    slug: 'erp-enterprise-systems',
-    shortCode: 'ER',
-    description:
-      'Enterprise resource planning workflows across SAP, Oracle, and Odoo business modules.',
-    coursesCount: 0,
+const mapApiCategoryToUi = (cat, index = 0) => {
+  if (!cat) return null;
+  const coursesCount = cat._count?.courses ?? cat.courses?.length ?? 0;
+
+  return {
+    id: cat.id,
+    name: cat.name,
+    shortLabel: cat.name.length > 16 ? `${cat.name.slice(0, 14)}...` : cat.name,
+    slug: cat.slug,
+    shortCode: generateShortCode(cat.name),
+    description: cat.description || '',
+    coursesCount,
     studentsCount: 0,
-    displayOrder: 10,
-    accentColor: 'amber',
-    status: 'Active',
-  },
-  {
-    id: 'CAT-011',
-    name: 'Archived Web Foundations',
-    shortLabel: 'Web Foundations',
-    slug: 'archived-web-foundations',
-    shortCode: 'WF',
-    description:
-      'Retired introductory HTML and CSS syllabus replaced by modern Software Engineering tracks.',
-    coursesCount: 0,
-    studentsCount: 0,
-    displayOrder: 11,
-    accentColor: 'slate',
-    status: 'Inactive',
-  },
-  {
-    id: 'CAT-012',
-    name: 'Legacy IT Certifications',
-    shortLabel: 'Legacy IT',
-    slug: 'legacy-it-certifications',
-    shortCode: 'GS',
-    description:
-      'Archived preparatory tracks no longer accepting new student enrollments.',
-    coursesCount: 0,
-    studentsCount: 0,
-    displayOrder: 12,
-    accentColor: 'slate',
-    status: 'Inactive',
-  },
-];
+    displayOrder: cat.displayOrder ?? index + 1,
+    accentColor: ACCENT_CYCLE[index % ACCENT_CYCLE.length],
+    status: STATUS_TO_UI[cat.status] || cat.status || 'Active',
+    courses: cat.courses || [],
+  };
+};
 
 const categoryService = {
   async getCategories(params = {}) {
     try {
-      const response = await api.get('/admin/categories', { params });
-      return response.data;
-    } catch {
-      const activeCount = MOCK_CATEGORIES.filter((c) => c.status === 'Active').length;
-      const totalCourses = MOCK_CATEGORIES.reduce(
-        (sum, c) => sum + (c.coursesCount || 0),
-        0
-      );
-      const topCategory = [...MOCK_CATEGORIES].sort(
+      const response = await api.get('/admin/categories', {
+        params: { page: 1, limit: 100, ...params },
+      });
+      const payload = response.data?.data || {};
+      const categories = (payload.categories || []).map(mapApiCategoryToUi);
+      const s = payload.summary || {};
+      const topCategory = [...categories].sort(
         (a, b) => (b.coursesCount || 0) - (a.coursesCount || 0)
       )[0];
 
       return {
-        categories: [...MOCK_CATEGORIES],
+        categories,
         summary: {
-          totalCategories: MOCK_CATEGORIES.length,
-          activeCategories: activeCount,
-          categorizedCourses: totalCourses,
+          totalCategories: s.total ?? categories.length,
+          activeCategories: s.active ?? 0,
+          categorizedCourses: s.categorizedCourses ?? 0,
           topCategoryName: topCategory?.shortLabel || topCategory?.name || '—',
           topCategoryCourses: topCategory?.coursesCount ?? 0,
           topCategoryStudents: topCategory?.studentsCount ?? 0,
         },
       };
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to load categories.'));
     }
   },
 
   async getNextDisplayOrder() {
     try {
       const { categories } = await this.getCategories();
-      const maxOrder = categories.reduce(
-        (max, c) => Math.max(max, Number(c.displayOrder || 0)),
-        0
-      );
-      return maxOrder + 1;
+      return categories.length + 1;
     } catch {
-      return MOCK_CATEGORIES.length + 1;
+      return 1;
     }
   },
 
   async getCategoryById(id) {
     try {
       const response = await api.get(`/admin/categories/${id}`);
-      return response.data;
-    } catch {
-      const found = MOCK_CATEGORIES.find((c) => String(c.id) === String(id));
-      if (!found) throw new Error('Category not found.');
-      return { ...found };
+      const cat = response.data?.data?.category;
+      if (!cat) throw new Error('Category not found.');
+      return mapApiCategoryToUi(cat);
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Unable to load category.'));
     }
   },
 
   async createCategory(payload) {
     try {
-      const response = await api.post('/admin/categories', payload);
-      return response.data;
-    } catch {
-      const nextNum = String(MOCK_CATEGORIES.length + 1).padStart(3, '0');
-      const cleanName = payload.name.trim();
-      const newCategory = {
-        id: `CAT-${nextNum}`,
-        name: cleanName,
-        shortLabel: cleanName.length > 16 ? `${cleanName.slice(0, 14)}...` : cleanName,
-        slug: slugifyCategory(payload.slug || cleanName),
-        shortCode: (payload.shortCode || generateShortCode(cleanName))
-          .trim()
-          .slice(0, 3)
-          .toUpperCase(),
-        description: payload.description.trim(),
-        coursesCount: 0,
-        studentsCount: 0,
-        displayOrder: Number(payload.displayOrder) || MOCK_CATEGORIES.length + 1,
-        accentColor: payload.accentColor || 'blue',
-        status: payload.isActive ? 'Active' : 'Inactive',
-      };
-
-      MOCK_CATEGORIES = [...MOCK_CATEGORIES, newCategory];
-      return newCategory;
+      const response = await api.post('/admin/categories', {
+        name: payload.name.trim(),
+        slug: slugifyCategory(payload.slug || payload.name),
+        description: payload.description?.trim() || null,
+        status: payload.isActive ? 'ACTIVE' : 'INACTIVE',
+      });
+      return mapApiCategoryToUi(response.data?.data?.category);
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to create category.'));
     }
   },
 
   async updateCategory(id, payload) {
     try {
-      const response = await api.put(`/admin/categories/${id}`, payload);
-      return response.data;
-    } catch {
-      let updated = null;
-      MOCK_CATEGORIES = MOCK_CATEGORIES.map((cat) => {
-        if (String(cat.id) !== String(id)) return cat;
-        const cleanName = payload.name.trim();
-        updated = {
-          ...cat,
-          name: cleanName,
-          slug: slugifyCategory(payload.slug || cleanName),
-          shortCode: (payload.shortCode || generateShortCode(cleanName))
-            .trim()
-            .slice(0, 3)
-            .toUpperCase(),
-          displayOrder: Number(payload.displayOrder) || cat.displayOrder,
-          description: payload.description.trim(),
-          accentColor: payload.accentColor || cat.accentColor,
-          status: payload.isActive ? 'Active' : 'Inactive',
-        };
-        return updated;
+      const response = await api.put(`/admin/categories/${id}`, {
+        name: payload.name.trim(),
+        slug: slugifyCategory(payload.slug || payload.name),
+        description: payload.description?.trim() || null,
+        status: payload.isActive ? 'ACTIVE' : 'INACTIVE',
       });
-      if (!updated) throw new Error('Category not found.');
-      return updated;
+      return mapApiCategoryToUi(response.data?.data?.category);
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to update category.'));
     }
   },
 
@@ -358,11 +180,8 @@ const categoryService = {
     try {
       await api.delete(`/admin/categories/${id}`);
       return { success: true };
-    } catch {
-      const target = MOCK_CATEGORIES.find((c) => String(c.id) === String(id));
-      if (!target) throw new Error('Category not found.');
-      MOCK_CATEGORIES = MOCK_CATEGORIES.filter((c) => String(c.id) !== String(id));
-      return { success: true };
+    } catch (error) {
+      throw new Error(getApiErrorMessage(error, 'Failed to delete category.'));
     }
   },
 };

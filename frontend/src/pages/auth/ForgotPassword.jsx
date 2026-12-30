@@ -2,25 +2,40 @@ import { useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Lock, ShieldCheck, ArrowLeft } from 'lucide-react';
 import AuthLayout from '../../layouts/AuthLayout';
+import { useAuth } from '../../context/AuthContext';
 
 export default function ForgotPassword() {
   const navigate = useNavigate();
+  const { forgotPassword, verifyResetCode } = useAuth();
   const inputRefs = useRef([]);
 
   const [step, setStep] = useState('EMAIL');
   const [email, setEmail] = useState('');
   const [code, setCode] = useState(['', '', '', '', '', '']);
+  const [devOtp, setDevOtp] = useState('');
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const handleSendCode = (e) => {
+  const handleSendCode = async (e) => {
     e.preventDefault();
-    if (!email.trim()) {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
       setError('Please enter your registered email address.');
       return;
     }
-    setError('');
-    setCode(['', '', '', '', '', '']);
-    setStep('CODE');
+
+    try {
+      setLoading(true);
+      setError('');
+      const data = await forgotPassword(cleanEmail);
+      setDevOtp(data?.devOtp || '');
+      setCode(['', '', '', '', '', '']);
+      setStep('CODE');
+    } catch (err) {
+      setError(err.message || 'Could not send verification code.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDigit = (idx, value) => {
@@ -64,13 +79,24 @@ export default function ForgotPassword() {
     inputRefs.current[focusIdx]?.focus();
   };
 
-  const handleVerifyCode = (e) => {
+  const handleVerifyCode = async (e) => {
     e.preventDefault();
-    if (code.join('').length < 6) {
+    const otp = code.join('');
+    if (otp.length < 6) {
       setError('Please enter the 6-digit password reset code.');
       return;
     }
-    navigate('/reset-password', { state: { email } });
+
+    try {
+      setLoading(true);
+      setError('');
+      await verifyResetCode(email.trim(), otp);
+      navigate('/reset-password', { state: { email: email.trim(), code: otp } });
+    } catch (err) {
+      setError(err.message || 'Invalid or expired reset code.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -112,9 +138,10 @@ export default function ForgotPassword() {
               </div>
               <button
                 type="submit"
-                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium cursor-pointer"
+                disabled={loading}
+                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium cursor-pointer disabled:opacity-50"
               >
-                Send Verification Code
+                {loading ? 'Sending...' : 'Send Verification Code'}
               </button>
             </form>
           </>
@@ -127,7 +154,7 @@ export default function ForgotPassword() {
             <p className="text-[14px] text-[#64748B] mb-3">
               Enter the 6-digit password reset code sent to:
             </p>
-            <div className="inline-flex items-center gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-[#0F172A] mb-6">
+            <div className="inline-flex items-center gap-2 bg-[#F8FAFC] border border-[#E2E8F0] rounded-[6px] px-3 py-1.5 text-[13px] font-medium text-[#0F172A] mb-5">
               <span>{email}</span>
               <button
                 type="button"
@@ -137,6 +164,13 @@ export default function ForgotPassword() {
                 Change
               </button>
             </div>
+
+            {devOtp && (
+              <div className="mb-4 rounded-[6px] border border-[#BFDBFE] bg-[#EFF6FF] px-3 py-2 text-[12px] text-[#1D4ED8]">
+                Dev Reset OTP: <strong className="font-mono tracking-widest">{devOtp}</strong>
+              </div>
+            )}
+
             {error && (
               <p className="text-[13px] text-[#DC2626] bg-[#FEE2E2] rounded-[6px] py-2 px-3 mb-4">
                 {error}
@@ -164,9 +198,10 @@ export default function ForgotPassword() {
               </div>
               <button
                 type="submit"
-                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium cursor-pointer"
+                disabled={loading}
+                className="w-full h-[40px] rounded-[6px] bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[14px] font-medium cursor-pointer disabled:opacity-50"
               >
-                Verify &amp; Continue
+                {loading ? 'Verifying...' : 'Verify & Continue'}
               </button>
             </form>
           </div>
