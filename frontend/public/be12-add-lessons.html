@@ -1,0 +1,114 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Add local lessons</title>
+<pre id="status" role="status">Adding lessons…</pre>
+
+<script type="module">
+const status = document.querySelector('#status');
+const courseId = 'modern-javascript-patterns';
+
+const plan = [
+  ['JavaScript Essentials', [
+    ['Variables and Scope', 8, 'Use let and const and explain how block scope works.'],
+    ['Functions and Template Literals', 10, 'Write arrow functions and format strings with template literals.'],
+  ]],
+  ['Working with Arrays and Objects', [
+    ['Transforming Arrays', 12, 'Use map, filter, and reduce to work with arrays.'],
+    ['Destructuring and Spread', 10, 'Extract object fields and copy arrays with spread syntax.'],
+  ]],
+  ['Asynchronous JavaScript', [
+    ['Understanding Promises', 10, 'Handle resolved and rejected promises.'],
+    ['Fetching Data with Async/Await', 15, 'Fetch data and handle network and HTTP errors.'],
+  ]],
+  ['JavaScript Modules', [
+    ['Named and Default Exports', 8, 'Import and export reusable functions.'],
+    ['Organizing an API Service', 12, 'Move API calls into a separate service module.'],
+  ]],
+  ['Design Patterns in Practice', [
+    ['Factory Functions', 10, 'Create objects consistently with a factory function.'],
+    ['Observer Pattern', 12, 'Notify subscribers when application data changes.'],
+  ]],
+];
+
+const normalize = (title) => title.trim().toLowerCase();
+
+try {
+  const user = JSON.parse(localStorage.getItem('lms_user') ?? 'null');
+
+  if (user?.role !== 'INSTRUCTOR') {
+    throw new Error('Log in as Instructor in this browser, then refresh this page.');
+  }
+
+  const url = `http://localhost:5000/api/v1/courses/${courseId}/modules`;
+  const response = await fetch(url);
+  const payload = await response.json();
+
+  if (!response.ok || !Array.isArray(payload.data)) {
+    throw new Error(payload.message ?? 'Could not load the modules from the backend.');
+  }
+
+  const byTitle = new Map(
+    payload.data.map((module) => [normalize(module.title), module]),
+  );
+  const missing = plan.filter(([title]) => !byTitle.has(normalize(title)));
+
+  if (missing.length) {
+    throw new Error(
+      'Create these modules first: ' + missing.map(([title]) => title).join(', '),
+    );
+  }
+
+  const userId = user.id ?? user.email ?? 'instructor';
+  const key = `lms_course_content_v1:${userId}`;
+  const courses = JSON.parse(localStorage.getItem(key) ?? '[]');
+
+  if (!Array.isArray(courses)) {
+    throw new Error('Browser course storage is invalid.');
+  }
+
+  let course = courses.find(({ id }) => id === courseId);
+
+  if (!course) {
+    course = { id: courseId, title: 'Modern JavaScript Patterns', modules: [] };
+    courses.push(course);
+  }
+
+  let added = 0;
+
+  for (const [moduleTitle, lessons] of plan) {
+    const remote = byTitle.get(normalize(moduleTitle));
+    let module = course.modules.find(({ id }) => id === remote.id);
+
+    if (!module) {
+      module = { ...remote, lessons: [] };
+      course.modules.push(module);
+    }
+
+    for (const [title, duration, description] of lessons) {
+      if (module.lessons.some((item) => normalize(item.title) === normalize(title))) {
+        continue;
+      }
+
+      module.lessons.push({
+        id: crypto.randomUUID(),
+        title,
+        duration,
+        description,
+        type: 'Reading',
+        availability: 'published',
+        videoUrl: '',
+        publishAt: '',
+      });
+
+      added += 1;
+    }
+  }
+
+  localStorage.setItem(key, JSON.stringify(courses));
+  status.textContent = `Added ${added} new lessons. Refresh Modules & Lessons.`;
+} catch (error) {
+  status.textContent = error.message;
+}
+</script>
+</html>
