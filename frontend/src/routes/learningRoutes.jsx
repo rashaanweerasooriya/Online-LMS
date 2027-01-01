@@ -1,3 +1,4 @@
+import ClassRecordings from "../pages/learning/ClassRecordings";
 import InstructorDashboard from "../pages/learning/InstructorDashboard";
 import InstructorMyCourses from "../pages/learning/InstructorMyCourses";
 import CourseContent from "../pages/learning/CourseContent";
@@ -6,6 +7,7 @@ import LearningMaterials from "../pages/learning/LearningMaterials";
 import LearningMaterialForm from "../pages/learning/LearningMaterialForm";
 import LiveClasses from "../pages/learning/LiveClasses";
 import LiveClassForm from "../pages/learning/LiveClassForm";
+import StudentAttendance from "../pages/learning/AttendanceHistory";
 import InstructorAttendance from "../pages/learning/InstructorAttendance";
 import StudentCourseCatalogue from "../pages/learning/StudentCourseCatalogue";
 import StudentCourseDetails from "../pages/learning/StudentCourseDetails";
@@ -45,14 +47,20 @@ export const learningInstructorRoutes = [
   { path: "live-classes", element: <LiveClasses /> },
   { path: "live-classes/schedule", element: <LiveClassForm /> },
   { path: "live-classes/:classId/edit", element: <LiveClassForm /> },
+  { path: "live-classes/:classId/recordings", element: <ClassRecordings /> },
   { path: "attendance", element: <InstructorAttendance /> },
 ];
 
 export const learningStudentRoutes = [
+  { path: "attendance", element: <StudentAttendance /> },
   { path: "catalogue", element: <StudentCourseCatalogue /> },
   { path: "catalogue/:courseId", element: <StudentCourseDetails /> },
   { path: "enrollments", element: <StudentEnrollments /> },
   { path: "my-courses", element: <StudentMyCourses /> },
   { path: "lesson-viewer", element: <StudentLessonViewer /> },
   { path: "live-classes", element: <StudentLiveClasses /> },
+  {
+    path: "live-classes/:classId/recordings",
+    element: <ClassRecordings readOnly />,
+  },
 ];

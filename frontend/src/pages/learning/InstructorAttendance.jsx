@@ -1,17 +1,15 @@
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { useSearchParams } from "react-router-dom";
-
 import { useAuth } from "../../context/AuthContext";
-
 import {
   addAttendanceStudent,
   attendanceStatuses,
   readAttendance,
   saveAttendance,
 } from "../../services/attendanceStore";
-
 import { learningError } from "../../services/learningService";
+import { InstructorAttendanceHistory } from "./AttendanceHistory";
 
 const panel = "overflow-hidden rounded-2xl border border-slate-200 bg-white";
 
@@ -67,11 +65,9 @@ function AttendanceTable({ students, marks, onChange }) {
             <th scope="col" className="w-[38%] px-5 py-3 font-medium">
               Student
             </th>
-
             <th scope="col" className="w-[36%] px-5 py-3 font-medium">
               Email
             </th>
-
             <th scope="col" className="px-5 py-3 font-medium">
               Attendance status
             </th>
@@ -96,7 +92,6 @@ function AttendanceTable({ students, marks, onChange }) {
                     >
                       {initials}
                     </span>
-
                     {name}
                   </span>
                 </th>
@@ -114,7 +109,6 @@ function AttendanceTable({ students, marks, onChange }) {
                       <option value="" disabled>
                         Select status
                       </option>
-
                       {attendanceStatuses.map((option) => (
                         <option key={option} value={option}>
                           {option}
@@ -143,16 +137,13 @@ function SessionHeading({ session, children }) {
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
       <div>
         <h2 className="text-base font-semibold">{session.topic}</h2>
-
         <p className="mt-0.5 text-xs text-slate-600">
           {fullDate.format(new Date(session.date))}
           {" · "}
           {session.courseTitle}
         </p>
-
         <p className="text-xs text-slate-600">{session.moduleTitle}</p>
       </div>
-
       {children}
     </div>
   );
@@ -164,19 +155,14 @@ function MarkAttendance({ session, record, onSave }) {
       (record?.students ?? []).map(({ id, status }) => [id, status]),
     ),
   );
-
   const [feedback, setFeedback] = useState(null);
-
   const [busy, setBusy] = useState(false);
 
-  // ADD STUDENT
   async function addStudent(event) {
     event.preventDefault();
-
     if (busy) return;
 
     const form = event.currentTarget;
-
     const values = Object.fromEntries(new FormData(form));
 
     setBusy(true);
@@ -184,28 +170,18 @@ function MarkAttendance({ session, record, onSave }) {
 
     try {
       const updated = await addAttendanceStudent(session.courseId, values);
-
       onSave(updated);
-
       form.reset();
-
-      setFeedback({
-        message: "Student added to the course roster.",
-      });
+      setFeedback({ message: "Student added to the course roster." });
     } catch (error) {
-      setFeedback({
-        message: learningError(error),
-        error: true,
-      });
+      setFeedback({ message: learningError(error), error: true });
     } finally {
       setBusy(false);
     }
   }
 
-  // SAVE ATTENDANCE
   async function submit(event) {
     event.preventDefault();
-
     if (busy) return;
 
     setBusy(true);
@@ -215,19 +191,11 @@ function MarkAttendance({ session, record, onSave }) {
       const values = Object.fromEntries(
         session.students.map(({ id }) => [id, marks[id]]),
       );
-
       const updated = await saveAttendance(session.id, values);
-
       onSave(updated);
-
-      setFeedback({
-        message: "Attendance saved.",
-      });
+      setFeedback({ message: "Attendance saved." });
     } catch (error) {
-      setFeedback({
-        message: learningError(error),
-        error: true,
-      });
+      setFeedback({ message: learningError(error), error: true });
     } finally {
       setBusy(false);
     }
@@ -300,11 +268,7 @@ function MarkAttendance({ session, record, onSave }) {
             students={session.students}
             marks={marks}
             onChange={(id, status) => {
-              setMarks((previous) => ({
-                ...previous,
-                [id]: status,
-              }));
-
+              setMarks((previous) => ({ ...previous, [id]: status }));
               setFeedback(null);
             }}
           />
@@ -327,7 +291,6 @@ function AttendanceReport({ record }) {
         {attendanceStatuses.map((status) => (
           <div key={status} className={`rounded-xl p-3 ${statusStyle[status]}`}>
             <dt className="text-xs font-medium">{status}</dt>
-
             <dd className="text-xl font-semibold">
               {
                 record.students.filter((student) => student.status === status)
@@ -345,16 +308,11 @@ function AttendanceReport({ record }) {
 
 export default function InstructorAttendance() {
   const { user } = useAuth();
-
   const userId = user?.id ?? user?.email ?? "instructor";
-
   const [params, setParams] = useSearchParams();
-
   const [data, setData] = useState(null);
-
   const [error, setError] = useState("");
 
-  // LOAD ATTENDANCE DATA
   useEffect(() => {
     const controller = new AbortController();
 
@@ -377,31 +335,19 @@ export default function InstructorAttendance() {
   }, [userId]);
 
   const sessions = data?.sessions ?? [];
-
   const records = data?.records ?? [];
-
   const classId = params.get("classId");
-
   const history = params.get("view") === "history";
 
   const requestedSession = sessions.find(({ id }) => id === classId);
-
   const session = requestedSession ?? sessions[0];
-
-  const record = records.find(({ id }) => id === classId) ?? records[0];
-
   const missing = classId && !requestedSession;
 
   function select(nextHistory, id) {
     const next = {};
 
-    if (nextHistory) {
-      next.view = "history";
-    }
-
-    if (id) {
-      next.classId = id;
-    }
+    if (nextHistory) next.view = "history";
+    if (id) next.classId = id;
 
     setParams(next);
   }
@@ -411,7 +357,7 @@ export default function InstructorAttendance() {
   }
 
   if (!data) {
-    return <p role="status">Loading attendance...</p>;
+    return <p role="status">Loading attendance…</p>;
   }
 
   return (
@@ -426,14 +372,8 @@ export default function InstructorAttendance() {
         aria-label="Attendance views"
       >
         {[
-          {
-            label: "Mark Attendance",
-            value: false,
-          },
-          {
-            label: "History & Report",
-            value: true,
-          },
+          { label: "Mark Attendance", value: false },
+          { label: "History & Report", value: true },
         ].map(({ label, value }) => (
           <button
             key={label}
@@ -452,23 +392,11 @@ export default function InstructorAttendance() {
       </div>
 
       {history ? (
-        record ? (
-          <>
-            <ClassPicker
-              items={records}
-              value={record.id}
-              label="Select attendance report"
-              onChange={(id) => select(true, id)}
-            />
-
-            <AttendanceReport record={record} />
-          </>
-        ) : (
-          <p className={`${panel} p-5 text-slate-600`}>
-            No attendance reports yet. Save attendance for a class to see it
-            here.
-          </p>
-        )
+        <InstructorAttendanceHistory
+          sessions={sessions}
+          initialClassId={classId}
+          Report={AttendanceReport}
+        />
       ) : !session ? (
         <p className={`${panel} p-5 text-slate-600`}>
           Schedule a live class before marking attendance.
@@ -487,7 +415,6 @@ export default function InstructorAttendance() {
               <p role="alert">
                 This class is unavailable for marking attendance.
               </p>
-
               <button
                 type="button"
                 className="font-medium text-blue-700 hover:underline"

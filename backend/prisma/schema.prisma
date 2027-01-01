@@ -61,22 +61,6 @@ enum AttendanceStatus {
 }
 
 model Organization {
-  id        Int                @id @default(autoincrement())
-  code      String             @unique
-  name      String
-  email     String             @unique
-  phone     String?
-  address   String?            @db.Text
-  website   String?
-  logoUrl   String?            @db.LongText
-  status    OrganizationStatus @default(ACTIVE)
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @updatedAt
-
-  users    User[]
-  courses  Course[]
-  payments Payment[]
-model Organization {
   id          Int                @id @default(autoincrement())
   code        String             @unique
   name        String
@@ -131,7 +115,6 @@ model Category {
   updatedAt   DateTime       @updatedAt
 
   courses Course[]
-  courses     Course[]
 }
 
 model Course {
@@ -159,11 +142,6 @@ model Course {
   payments           Payment[]
   modules            CourseModule[]
   attendanceStudents AttendanceStudent[]
-  category       Category?     @relation(fields: [categoryId], references: [id], onDelete: SetNull)
-  organization   Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  instructor     User?         @relation("InstructorCourses", fields: [instructorId], references: [id], onDelete: SetNull)
-  enrollments    Enrollment[]
-  payments       Payment[]
 
   @@index([categoryId])
   @@index([organizationId])
@@ -183,9 +161,9 @@ model Enrollment {
   student  User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
   course   Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
   payments Payment[]
-  student        User      @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  course         Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  payments       Payment[]
+
+  notifications EnrollmentNotification[]
+  lessonProgress LessonProgress[]
 
   @@unique([studentId, courseId])
   @@index([courseId])
@@ -220,11 +198,6 @@ model Payment {
   enrollment   Enrollment?       @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
   organization Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
   timeline     PaymentTimeline[]
-  student        User              @relation(fields: [studentId], references: [id], onDelete: Cascade)
-  course         Course            @relation(fields: [courseId], references: [id], onDelete: Cascade)
-  enrollment     Enrollment?       @relation(fields: [enrollmentId], references: [id], onDelete: SetNull)
-  organization   Organization?     @relation(fields: [organizationId], references: [id], onDelete: SetNull)
-  timeline       PaymentTimeline[]
 
   @@index([studentId])
   @@index([courseId])
@@ -242,14 +215,7 @@ model PaymentTimeline {
   createdAt DateTime @default(now())
 
   payment Payment @relation(fields: [paymentId], references: [id], onDelete: Cascade)
-  id          Int      @id @default(autoincrement())
-  paymentId   Int
-  title       String
-  description String   @db.Text
-  tone        String   @default("emerald")
-  createdAt   DateTime @default(now())
 
-  payment     Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
 
   @@index([paymentId])
 }
@@ -295,6 +261,8 @@ model Lesson {
   module    CourseModule       @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   materials LearningMaterial[]
 
+  progress LessonProgress[]
+
   @@unique([moduleId, position])
   @@map("lessons")
 }
@@ -332,6 +300,7 @@ model LiveClass {
 
   module          CourseModule     @relation(fields: [moduleId], references: [id], onDelete: Cascade)
   attendanceMarks AttendanceMark[]
+  recordings ClassRecording[]
 
   @@index([moduleId, startsAt])
   @@map("live_classes")
@@ -363,4 +332,51 @@ model AttendanceMark {
   @@unique([liveClassId, studentId])
   @@index([studentId])
   @@map("attendance_marks")
+}
+
+model EnrollmentNotification {
+  id           Int              @id @default(autoincrement())
+  enrollmentId Int              @map("enrollment_id")
+  status       EnrollmentStatus
+  message      String           @db.VarChar(250)
+  createdAt    DateTime         @default(now()) @map("created_at")
+  readAt       DateTime?        @map("read_at")
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+
+  @@index([enrollmentId, createdAt])
+  @@map("enrollment_notifications")
+}
+
+model LessonProgress {
+  enrollmentId Int      @map("enrollment_id")
+  lessonId     String   @map("lesson_id") @db.VarChar(36)
+  completedAt  DateTime @default(now()) @map("completed_at")
+
+  enrollment Enrollment @relation(fields: [enrollmentId], references: [id], onDelete: Cascade)
+  lesson     Lesson     @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+
+  @@id([enrollmentId, lessonId])
+  @@index([lessonId])
+  @@map("lesson_progress")
+}
+
+model ClassRecording {
+  id          String   @id @default(uuid()) @db.VarChar(36)
+  liveClassId String   @map("live_class_id") @db.VarChar(36)
+  title       String   @db.VarChar(160)
+  description String   @db.Text
+  visible     Boolean  @default(false)
+  externalUrl String?  @map("external_url") @db.Text
+  fileName    String?  @map("file_name") @db.VarChar(255)
+  mimeType    String?  @map("mime_type") @db.VarChar(120)
+  size        Int?
+  fileData    Bytes?   @map("file_data") @db.LongBlob
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  liveClass LiveClass @relation(fields: [liveClassId], references: [id], onDelete: Cascade)
+
+  @@index([liveClassId, createdAt])
+  @@map("class_recordings")
 }

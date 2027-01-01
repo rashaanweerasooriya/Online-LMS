@@ -1,5 +1,11 @@
 import { Code, Database, Pencil, Search } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
+import useCourseFlow from "../../hooks/useCourseFlow";
+import {
+  courseFlowPaths,
+  courseForDisplay,
+} from "../../services/courseFlowApi";
 import {
   catalogueCourses,
   cataloguePath,
@@ -33,44 +39,46 @@ const courseVisuals = {
 const control =
   "h-9 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm focus-visible:outline-2 focus-visible:outline-blue-600";
 
-const filters = [
-  {
-    key: "category",
-    label: "Category",
-    empty: "All categories",
-    options: [...new Set(catalogueCourses.map(({ category }) => category))],
-  },
-  {
-    key: "instructor",
-    label: "Instructor",
-    empty: "All instructors",
-    options: [...new Set(catalogueCourses.map(({ instructor }) => instructor))],
-  },
-  {
-    key: "level",
-    label: "Level",
-    empty: "All levels",
-    options: [...new Set(catalogueCourses.map(({ level }) => level))],
-  },
-  {
-    key: "price",
-    label: "Price",
-    empty: "All prices",
-    options: [
-      { value: "free", label: "Free" },
-      { value: "paid", label: "Paid" },
-    ],
-  },
-  {
-    key: "availability",
-    label: "Availability",
-    empty: "Any availability",
-    options: [
-      { value: "open", label: "Enrollment open" },
-      { value: "closed", label: "Enrollment closed" },
-    ],
-  },
-];
+function catalogueFilters(source) {
+  return [
+    {
+      key: "category",
+      label: "Category",
+      empty: "All categories",
+      options: [...new Set(source.map(({ category }) => category))],
+    },
+    {
+      key: "instructor",
+      label: "Instructor",
+      empty: "All instructors",
+      options: [...new Set(source.map(({ instructor }) => instructor))],
+    },
+    {
+      key: "level",
+      label: "Level",
+      empty: "All levels",
+      options: [...new Set(source.map(({ level }) => level))],
+    },
+    {
+      key: "price",
+      label: "Price",
+      empty: "All prices",
+      options: [
+        { value: "free", label: "Free" },
+        { value: "paid", label: "Paid" },
+      ],
+    },
+    {
+      key: "availability",
+      label: "Availability",
+      empty: "Any availability",
+      options: [
+        { value: "open", label: "Enrollment open" },
+        { value: "closed", label: "Enrollment closed" },
+      ],
+    },
+  ];
+}
 
 export function CourseTags({ course }) {
   return (
@@ -86,7 +94,8 @@ export function CourseTags({ course }) {
 }
 
 export function CourseIcon({ course, className, featured = false }) {
-  const { Icon, color, badge } = courseVisuals[course.icon];
+  const { Icon, color, badge } =
+    courseVisuals[course.icon] ?? courseVisuals.code;
 
   return (
     <div
@@ -109,7 +118,7 @@ function CourseCard({ course, search }) {
           {course.description}
         </p>
         <p className="mt-2 text-xs text-slate-600">
-          {course.instructor} · {course.weeks} weeks
+          {course.instructor} · {course.duration ?? `${course.weeks} weeks`}
         </p>
         <div className="mt-auto pt-4">
           <div className="flex items-center justify-between gap-3 border-t border-slate-200 pt-3">
@@ -130,7 +139,16 @@ function CourseCard({ course, search }) {
 
 export default function StudentCourseCatalogue() {
   const [params, setParams] = useSearchParams();
-  const courses = filterCatalogue(catalogueCourses, params);
+  const { token } = useAuth();
+  const preview = token === "demo-jwt-student";
+  const { data, error, loading } = useCourseFlow(
+    preview ? null : courseFlowPaths.catalogue,
+  );
+  const source = preview
+    ? catalogueCourses
+    : (data ?? []).map(courseForDisplay);
+  const filters = catalogueFilters(source);
+  const courses = filterCatalogue(source, params);
 
   function setFilter(key, value) {
     const next = new URLSearchParams(params);
@@ -144,6 +162,7 @@ export default function StudentCourseCatalogue() {
       <p className="text-slate-600">
         Explore courses and choose what you want to learn next.
       </p>
+
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(0,1.55fr)_repeat(3,minmax(0,1fr))_minmax(0,0.65fr)_minmax(0,1fr)]">
         <label className="relative min-w-0">
           <span className="sr-only">Search by course title or keyword</span>
@@ -159,6 +178,7 @@ export default function StudentCourseCatalogue() {
             onChange={(event) => setFilter("q", event.target.value)}
           />
         </label>
+
         {filters.map(({ key, label, empty, options }) => (
           <select
             className={control}
@@ -179,6 +199,7 @@ export default function StudentCourseCatalogue() {
           </select>
         ))}
       </div>
+
       <div className="flex items-center justify-between gap-2 text-xs">
         <p role="status" className="text-slate-600">
           {courses.length} {courses.length === 1 ? "course" : "courses"}
@@ -191,7 +212,16 @@ export default function StudentCourseCatalogue() {
           Clear filters
         </button>
       </div>
-      {courses.length ? (
+
+      {loading ? (
+        <p role="status" className="text-slate-600">
+          Loading courses…
+        </p>
+      ) : error ? (
+        <p role="alert" className="text-red-800">
+          {error}
+        </p>
+      ) : courses.length ? (
         <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
           {courses.map((course) => (
             <CourseCard

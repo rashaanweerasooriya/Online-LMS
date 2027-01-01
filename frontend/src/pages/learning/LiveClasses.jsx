@@ -61,8 +61,6 @@ function ClassCard({ item, courseTitle, status, onDelete }) {
 
   const meetingUrl = safeMeetingUrl(item.meetingUrl);
 
-  const recordingUrl = safeMeetingUrl(item.recordingUrl);
-
   const upcoming = status !== "Completed";
 
   return (
@@ -128,16 +126,14 @@ function ClassCard({ item, courseTitle, status, onDelete }) {
             </button>
           ))}
 
-        {!upcoming && recordingUrl && (
-          <a
-            href={recordingUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={joinAction}
+        {!upcoming && (
+          <Link
+            className={cardAction}
+            to={`${liveClassesPath}/${encodeURIComponent(item.id)}/recordings`}
           >
             <Play className="size-3.5" />
-            Watch recording
-          </a>
+            Manage recordings
+          </Link>
         )}
 
         <Link

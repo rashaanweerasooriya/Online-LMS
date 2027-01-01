@@ -1,35 +1,18 @@
 const express = require("express");
+const { authenticate, authorize } = require("../middleware/authMiddleware");
+const { staffCourse } = require("../services/learningAccess");
+const staff = [authenticate, authorize("ADMIN", "INSTRUCTOR")];
 const service = require("../services/lessonService");
 
 const router = express.Router();
 
 const base = "/courses/:courseId/modules/:moduleId/lessons";
 
-const loopback = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
-
-function localOnly(req, res, next) {
-  if (
-    process.env.NODE_ENV !== "development" ||
-    process.env.LEARNING_LOCAL_MODE !== "true" ||
-    !loopback.has(req.socket.remoteAddress)
-  ) {
-    return res.status(503).json({
-      success: false,
-      message: "Lesson API requires local development mode.",
-    });
-  }
-
-  next();
-}
-
-router.use(base, localOnly);
+router.use(base, ...staff, staffCourse);
 
 // View all lessons
 router.get(base, async (req, res) => {
-  const data = await service.listLessons(
-    req.params.courseId,
-    req.params.moduleId,
-  );
+  const data = await service.listLessons(req.courseId, req.params.moduleId);
 
   res.json({ success: true, data });
 });
@@ -37,7 +20,7 @@ router.get(base, async (req, res) => {
 // Create lesson
 router.post(base, async (req, res) => {
   const data = await service.createLesson(
-    req.params.courseId,
+    req.courseId,
     req.params.moduleId,
     req.body,
   );
@@ -48,7 +31,7 @@ router.post(base, async (req, res) => {
 // Reorder lessons
 router.patch(`${base}/reorder`, async (req, res) => {
   const data = await service.reorderLessons(
-    req.params.courseId,
+    req.courseId,
     req.params.moduleId,
     req.body?.ids,
   );
@@ -56,10 +39,29 @@ router.patch(`${base}/reorder`, async (req, res) => {
   res.json({ success: true, data });
 });
 
+router.patch(`${base}/:lessonId/availability`, async (req, res) => {
+  const { availability, publishAt } = req.body ?? {};
+  if (!["draft", "scheduled", "published"].includes(availability)) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Invalid lesson availability." });
+  }
+  const data = await service.updateLesson(
+    req.courseId,
+    req.params.moduleId,
+    req.params.lessonId,
+    {
+      availability,
+      ...(publishAt !== undefined ? { publishAt } : {}),
+    },
+  );
+  return res.json({ success: true, data });
+});
+
 // View lesson details
 router.get(`${base}/:lessonId`, async (req, res) => {
   const data = await service.getLesson(
-    req.params.courseId,
+    req.courseId,
     req.params.moduleId,
     req.params.lessonId,
   );
@@ -70,7 +72,7 @@ router.get(`${base}/:lessonId`, async (req, res) => {
 // Update lesson
 router.patch(`${base}/:lessonId`, async (req, res) => {
   const data = await service.updateLesson(
-    req.params.courseId,
+    req.courseId,
     req.params.moduleId,
     req.params.lessonId,
     req.body,
@@ -82,7 +84,7 @@ router.patch(`${base}/:lessonId`, async (req, res) => {
 // Delete lesson
 router.delete(`${base}/:lessonId`, async (req, res) => {
   await service.deleteLesson(
-    req.params.courseId,
+    req.courseId,
     req.params.moduleId,
     req.params.lessonId,
   );

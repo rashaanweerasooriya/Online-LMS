@@ -20,6 +20,11 @@ import {
 import Table from "../../components/common/Table";
 import StatusBadge from "../../components/project-specific/StatusBadge";
 import { useAuth } from "../../context/AuthContext";
+import useCourseFlow from "../../hooks/useCourseFlow";
+import {
+  courseFlowPaths,
+  enrollmentForDisplay,
+} from "../../services/courseFlowApi";
 import {
   classStart,
   classStatus,
@@ -98,7 +103,7 @@ const courseColumns = [
     render: ({ id, title }) => (
       <Link
         className={dashboardLink}
-        to={`/student/my-courses?${new URLSearchParams({ courseId: id })}`}
+        to={`${cataloguePath}/${encodeURIComponent(id)}`}
         aria-label={`Open course: ${title}`}
       >
         Open course
@@ -284,11 +289,24 @@ export default function StudentDashboard() {
   const name = user?.name?.trim().split(/\s+/)[0] || "Student";
   const [today] = useState(() => new Date());
   const preview = token === "demo-jwt-student";
-  const courses = studentCourseSummaries(userId, preview);
-  const activeCourse = courses[0];
-  const upcomingClasses = readStudentLiveClasses(userId, preview).filter(
-    (item) => classStatus(item, today.getTime()) !== "Completed",
+  const enrollments = useCourseFlow(preview ? null : courseFlowPaths.myCourses);
+  const classes = useCourseFlow(
+    preview ? null : "/student/learning/live-classes?when=upcoming",
   );
+  const courses = preview
+    ? studentCourseSummaries(userId, true)
+    : (enrollments.data ?? []).map(enrollmentForDisplay).map((row) => ({
+        ...row.course,
+        completed: row.completedLessons,
+        progress: row.progress,
+        enrollmentStatus: row.status,
+      }));
+  const activeCourse = courses[0];
+  const upcomingClasses = preview
+    ? readStudentLiveClasses(userId, true).filter(
+        (item) => classStatus(item, today.getTime()) !== "Completed",
+      )
+    : (classes.data ?? []);
   const nextClass = upcomingClasses[0];
   const completedLessons = courses.reduce(
     (total, course) => total + course.completed,

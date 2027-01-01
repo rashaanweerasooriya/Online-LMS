@@ -33,7 +33,7 @@ export const learningService = {
       throw new Error("Invalid course list.");
     }
 
-    return data.data;
+    return data.data.map((course) => ({ ...course, id: String(course.id) }));
   },
 
   // Module APIs

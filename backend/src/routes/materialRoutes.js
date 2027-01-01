@@ -1,12 +1,13 @@
 const express = require("express");
+const { authenticate, authorize } = require("../middleware/authMiddleware");
+const { staffCourse } = require("../services/learningAccess");
+const staff = [authenticate, authorize("ADMIN", "INSTRUCTOR")];
 const multer = require("multer");
 const service = require("../services/materialService");
 
 const router = express.Router();
 
 const base = "/courses/:courseId/materials";
-
-const loopback = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -19,26 +20,11 @@ const upload = multer({
   },
 });
 
-function localOnly(req, res, next) {
-  if (
-    process.env.NODE_ENV !== "development" ||
-    process.env.LEARNING_LOCAL_MODE !== "true" ||
-    !loopback.has(req.socket.remoteAddress)
-  ) {
-    return res.status(503).json({
-      success: false,
-      message: "Material API requires local development mode.",
-    });
-  }
-
-  next();
-}
-
-router.use(base, localOnly);
+router.use(base, ...staff, staffCourse);
 
 // View all materials
 router.get(base, async (req, res) => {
-  const data = await service.list(req.params.courseId);
+  const data = await service.list(req.courseId);
 
   res.json({
     success: true,
@@ -48,7 +34,7 @@ router.get(base, async (req, res) => {
 
 // Upload material
 router.post(base, upload.single("file"), async (req, res) => {
-  const data = await service.create(req.params.courseId, req.body, req.file);
+  const data = await service.create(req.courseId, req.body, req.file);
 
   res.status(201).json({
     success: true,
@@ -58,10 +44,7 @@ router.post(base, upload.single("file"), async (req, res) => {
 
 // Download material
 router.get(`${base}/:materialId/download`, async (req, res) => {
-  const row = await service.download(
-    req.params.courseId,
-    req.params.materialId,
-  );
+  const row = await service.download(req.courseId, req.params.materialId);
 
   res.attachment(row.fileName);
   res.type(row.mimeType);
@@ -74,7 +57,7 @@ router.get(`${base}/:materialId/download`, async (req, res) => {
 
 // View material details
 router.get(`${base}/:materialId`, async (req, res) => {
-  const data = await service.detail(req.params.courseId, req.params.materialId);
+  const data = await service.detail(req.courseId, req.params.materialId);
 
   res.json({
     success: true,
@@ -85,7 +68,7 @@ router.get(`${base}/:materialId`, async (req, res) => {
 // Update material details or replace file
 router.patch(`${base}/:materialId`, upload.single("file"), async (req, res) => {
   const data = await service.update(
-    req.params.courseId,
+    req.courseId,
     req.params.materialId,
     req.body,
     req.file,
@@ -99,7 +82,7 @@ router.patch(`${base}/:materialId`, upload.single("file"), async (req, res) => {
 
 // Delete material
 router.delete(`${base}/:materialId`, async (req, res) => {
-  await service.remove(req.params.courseId, req.params.materialId);
+  await service.remove(req.courseId, req.params.materialId);
 
   res.status(204).end();
 });

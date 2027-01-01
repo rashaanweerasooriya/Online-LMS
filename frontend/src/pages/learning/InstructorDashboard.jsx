@@ -21,8 +21,13 @@ import {
 import Table from "../../components/common/Table";
 import StatusBadge from "../../components/project-specific/StatusBadge";
 import { useAuth } from "../../context/AuthContext";
+import useCourseFlow from "../../hooks/useCourseFlow";
+import {
+  formatLiveClassDate,
+  liveClassTimeZone,
+} from "../../services/liveClassesStore";
 
-const courses = [
+const demoCourses = [
   {
     id: "web-development-fundamentals",
     name: "Web Development Fundamentals",
@@ -55,17 +60,17 @@ const courses = [
   },
 ];
 
-const upcomingClasses = [
+const demoClasses = [
   {
     title: "Building Your First Web Page",
-    course: courses[0].name,
+    course: demoCourses[0].name,
     day: 5,
     month: "Dec",
     time: "10:00 AM",
   },
   {
     title: "SQL Joins and Practical Queries",
-    course: courses[1].name,
+    course: demoCourses[1].name,
     day: 7,
     month: "Dec",
     time: "2:30 PM",
@@ -79,37 +84,6 @@ const weeklyActivity = [
   { day: "Thu", views: 24, opens: 15 },
   { day: "Fri", views: 20, opens: 13 },
   { day: "Sat", views: 29, opens: 21 },
-];
-
-const stats = [
-  {
-    label: "Assigned Courses",
-    value: courses.length,
-    detail: "Courses you can update",
-    icon: BookOpen,
-    accent: "bg-blue-50 text-blue-600",
-  },
-  {
-    label: "Active Learners",
-    value: 4,
-    detail: "Sample course roster",
-    icon: Users,
-    accent: "bg-emerald-50 text-emerald-600",
-  },
-  {
-    label: "Published Lessons",
-    value: 4,
-    detail: `${courses.reduce((total, course) => total + course.lessons, 0)} lessons across your courses`,
-    icon: Layers,
-    accent: "bg-purple-50 text-purple-600",
-  },
-  {
-    label: "Upcoming Classes",
-    value: upcomingClasses.length,
-    detail: `Next on ${upcomingClasses[0].day} ${upcomingClasses[0].month}`,
-    icon: CalendarDays,
-    accent: "bg-amber-100 text-amber-700",
-  },
 ];
 
 const manageContentPath = "/instructor/modules-lessons";
@@ -161,7 +135,84 @@ const courseColumns = [
 ];
 
 export default function InstructorDashboard() {
-  const { user } = useAuth();
+  const { user, token } = useAuth();
+  const demo = token === "demo-jwt-instructor";
+  const assigned = useCourseFlow(demo ? null : "/courses");
+  const schedule = useCourseFlow(demo ? null : "/live-classes?when=upcoming");
+  const courses = demo
+    ? demoCourses
+    : (assigned.data ?? []).map((course) => ({
+        id: course.id,
+        name: course.title,
+        category: course.category?.name ?? "General",
+        modules: course.modules.length,
+        lessons: course.modules.reduce(
+          (total, module) => total + module._count.lessons,
+          0,
+        ),
+        status: course.status === "PUBLISHED" ? "Open" : "Closed",
+        icon: Code,
+        accent: "bg-blue-50 text-blue-600",
+      }));
+  const classDate = new Intl.DateTimeFormat("en-GB", {
+    timeZone: liveClassTimeZone,
+    day: "numeric",
+    month: "short",
+  });
+  const upcomingClasses = demo
+    ? demoClasses
+    : (schedule.data ?? []).map((item) => {
+        const [day, month] = classDate
+          .format(new Date(item.startsAt))
+          .split(" ");
+        return {
+          id: item.id,
+          title: item.topic,
+          course: item.courseTitle,
+          day,
+          month,
+          time: formatLiveClassDate(item).time,
+        };
+      });
+  const learnerCount = demo
+    ? 4
+    : (assigned.data ?? []).reduce(
+        (total, course) => total + course._count.enrollments,
+        0,
+      );
+  const stats = [
+    {
+      label: "Assigned Courses",
+      value: courses.length,
+      detail: "Courses you can update",
+      icon: BookOpen,
+      accent: "bg-blue-50 text-blue-600",
+    },
+    {
+      label: "Active Learners",
+      value: learnerCount,
+      detail: "Active enrollments across your courses",
+      icon: Users,
+      accent: "bg-emerald-50 text-emerald-600",
+    },
+    {
+      label: "Published Lessons",
+      value: courses.reduce((total, course) => total + course.lessons, 0),
+      detail: "Across your assigned courses",
+      icon: Layers,
+      accent: "bg-purple-50 text-purple-600",
+    },
+    {
+      label: "Upcoming Classes",
+      value: upcomingClasses.length,
+      detail: upcomingClasses[0]
+        ? `Next on ${upcomingClasses[0].day} ${upcomingClasses[0].month}`
+        : "No upcoming classes",
+      icon: CalendarDays,
+      accent: "bg-amber-100 text-amber-700",
+    },
+  ];
+
   const firstName = user?.name?.trim().split(/\s+/)[0] || "Instructor";
 
   return (
@@ -319,9 +370,9 @@ export default function InstructorDashboard() {
             </Link>
           </div>
           <ul className="space-y-3">
-            {upcomingClasses.map(({ title, course, day, month, time }) => (
+            {upcomingClasses.map(({ id, title, course, day, month, time }) => (
               <li
-                key={title}
+                key={id ?? title}
                 className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3"
               >
                 <div className="flex size-10 shrink-0 flex-col items-center justify-center rounded-lg bg-blue-50 leading-tight font-semibold text-blue-700">
