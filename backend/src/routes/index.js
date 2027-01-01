@@ -10,10 +10,13 @@ const lessonRoutes = require("./lessonRoutes");
 const materialRoutes = require("./materialRoutes");
 const liveClassRoutes = require("./liveClassRoutes");
 const attendanceRoutes = require("./attendanceRoutes");
+const catalogueEnrollmentRoutes = require("./catalogueEnrollmentRoutes");
+const enrolledLearningRoutes = require("./enrolledLearningRoutes");
+const recordingRoutes = require("./recordingRoutes");
 
 const router = express.Router();
 
-router.get("/health", (req, res) => {
+router.get("/health", (_req, res) => {
   return sendSuccess(
     res,
     { status: "UP", timestamp: new Date().toISOString() },
@@ -24,6 +27,9 @@ router.get("/health", (req, res) => {
 router.get("/settings/public", settingsController.getPublicSettings);
 
 router.use("/auth", authRoutes);
+router.use(catalogueEnrollmentRoutes);
+router.use(enrolledLearningRoutes);
+router.use(recordingRoutes);
 router.use("/admin", adminRoutes);
 router.use("/student", studentRoutes);
 

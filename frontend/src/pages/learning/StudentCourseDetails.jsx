@@ -14,6 +14,14 @@ import {
 } from "lucide-react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import useCourseFlow from "../../hooks/useCourseFlow";
+import { getApiErrorMessage } from "../../services/api";
+import {
+  courseFlowPaths,
+  courseForDisplay,
+  enrollmentForDisplay,
+  requestCourseEnrollment,
+} from "../../services/courseFlowApi";
 import {
   catalogueCourse,
   cataloguePath,
@@ -35,10 +43,13 @@ function InstructorAvatar({ name, small = false }) {
     .slice(0, 2)
     .map((part) => part[0])
     .join("");
+
   return (
     <span
       aria-hidden="true"
-      className={`grid shrink-0 place-items-center rounded-full bg-blue-50 font-medium text-blue-700 ${small ? "size-7 bg-white text-xs" : "size-10 text-sm"}`}
+      className={`grid shrink-0 place-items-center rounded-full bg-blue-50 font-medium text-blue-700 ${
+        small ? "size-7 bg-white text-xs" : "size-10 text-sm"
+      }`}
     >
       {initials}
     </span>
@@ -57,15 +68,17 @@ function CourseOverview({ course }) {
           <p className="mt-3 max-w-md leading-5 text-slate-600">
             {course.description}
           </p>
+
           <div className="mt-4 flex flex-wrap items-center gap-2.5">
             <InstructorAvatar name={course.instructor} small />
             <p className="font-semibold">{course.instructor}</p>
             <p className="inline-flex items-center gap-1.5 text-xs text-slate-600">
-              <Clock className="size-3.5" aria-hidden="true" /> {course.weeks}{" "}
-              weeks
+              <Clock className="size-3.5" aria-hidden="true" />
+              {course.duration ?? `${course.weeks} weeks`}
             </p>
           </div>
         </div>
+
         <CourseIcon
           course={course}
           className="hidden size-24 shrink-0 rounded-xl sm:grid"
@@ -73,24 +86,31 @@ function CourseOverview({ course }) {
         />
       </section>
 
-      <section className={`${panel} p-6`}>
-        <h2 className="text-base font-semibold">About this course</h2>
-        <p className="mt-2 max-w-xl leading-6 text-slate-600">{course.about}</p>
-        <div className="mt-5 border-t border-slate-200 pt-5">
-          <h3 className="font-semibold">What you’ll learn</h3>
-          <ul className="mt-3 grid gap-3 text-slate-600 md:grid-cols-2">
-            {course.objectives.map((item) => (
-              <li key={item} className="flex items-start gap-2">
-                <Check
-                  className="mt-0.5 size-4 shrink-0 text-blue-700"
-                  aria-hidden="true"
-                />
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
+      {course.about && (
+        <section className={`${panel} p-6`}>
+          <h2 className="text-base font-semibold">About this course</h2>
+          <p className="mt-2 max-w-xl leading-6 text-slate-600">
+            {course.about}
+          </p>
+
+          {course.objectives?.length > 0 && (
+            <div className="mt-5 border-t border-slate-200 pt-5">
+              <h3 className="font-semibold">What you’ll learn</h3>
+              <ul className="mt-3 grid gap-3 text-slate-600 md:grid-cols-2">
+                {course.objectives.map((item) => (
+                  <li key={item} className="flex items-start gap-2">
+                    <Check
+                      className="mt-0.5 size-4 shrink-0 text-blue-700"
+                      aria-hidden="true"
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
+      )}
     </>
   );
 }
@@ -102,6 +122,7 @@ function CourseSyllabus({ course, hasAccess }) {
     0,
   );
   const openModule = modules.find(({ lessons }) => lessons.length)?.id;
+
   return (
     <section className={`${panel} p-6`}>
       <h2 className="text-base font-semibold">Course content</h2>
@@ -110,6 +131,7 @@ function CourseSyllabus({ course, hasAccess }) {
         {publishedLessons} published{" "}
         {publishedLessons === 1 ? "lesson" : "lessons"}
       </p>
+
       <div className="mt-4 space-y-3">
         {modules.map((module) => (
           <details
@@ -135,10 +157,16 @@ function CourseSyllabus({ course, hasAccess }) {
                 aria-hidden="true"
               />
             </summary>
+
             {module.lessons.length ? (
               <ul className="divide-y divide-slate-200 border-t border-slate-200">
                 {module.lessons.map(({ id, title, duration, type }) => {
                   const Icon = type === "Video" ? Video : FileText;
+                  const query = new URLSearchParams({
+                    courseId: course.id,
+                    lessonId: id,
+                  });
+
                   return (
                     <li
                       key={id}
@@ -148,19 +176,22 @@ function CourseSyllabus({ course, hasAccess }) {
                         className="size-4 shrink-0 text-blue-700"
                         aria-hidden="true"
                       />
+
                       {hasAccess ? (
                         <Link
                           className="flex-1 font-medium text-blue-700 hover:underline"
-                          to={`/student/lesson-viewer?${new URLSearchParams({ courseId: course.id, lessonId: id })}`}
+                          to={`/student/lesson-viewer?${query}`}
                         >
                           {title}
                         </Link>
                       ) : (
                         <span className="flex-1">{title}</span>
                       )}
+
                       <span className="shrink-0 text-xs text-slate-600">
                         {duration} min
                       </span>
+
                       {!hasAccess && (
                         <>
                           <Lock
@@ -181,6 +212,7 @@ function CourseSyllabus({ course, hasAccess }) {
             )}
           </details>
         ))}
+
         {!modules.length && (
           <p className="text-slate-600">Course content is coming soon.</p>
         )}
@@ -191,21 +223,36 @@ function CourseSyllabus({ course, hasAccess }) {
 
 function EnrollmentCard({ course, request, onRequest }) {
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
   const hasAccess = hasEnrollmentAccess(request);
 
-  function submitRequest() {
+  async function submitRequest() {
     setError("");
+    setSubmitting(true);
+
     try {
-      onRequest();
+      await onRequest();
     } catch (requestError) {
-      setError(requestError.message);
+      setError(
+        requestError.response
+          ? getApiErrorMessage(requestError)
+          : requestError.message,
+      );
+    } finally {
+      setSubmitting(false);
     }
   }
 
   const details = [
-    { label: "Duration", value: `${course.weeks} weeks`, Icon: Clock },
+    {
+      label: "Duration",
+      value: course.duration ?? `${course.weeks} weeks`,
+      Icon: Clock,
+    },
     { label: "Level", value: course.level, Icon: BarChart3 },
-    { label: "Modules", value: course.modules.length, Icon: Layers },
+    ...(course.modules
+      ? [{ label: "Modules", value: course.modules.length, Icon: Layers }]
+      : []),
   ];
 
   return (
@@ -213,11 +260,16 @@ function EnrollmentCard({ course, request, onRequest }) {
       <div className="flex flex-wrap items-start justify-between gap-2">
         <h2 className="text-base font-semibold">Enrollment</h2>
         <span
-          className={`rounded-full px-2.5 py-0.5 text-xs ${course.open ? "bg-emerald-100 text-emerald-800" : "bg-slate-100 text-slate-700"}`}
+          className={`rounded-full px-2.5 py-0.5 text-xs ${
+            course.open
+              ? "bg-emerald-100 text-emerald-800"
+              : "bg-slate-100 text-slate-700"
+          }`}
         >
           {course.open ? "Enrollment open" : "Enrollment closed"}
         </span>
       </div>
+
       <p className="mt-4 text-2xl font-bold">{coursePrice(course.price)}</p>
 
       <dl className="my-4 space-y-2.5 border-y border-slate-200 py-3">
@@ -237,7 +289,7 @@ function EnrollmentCard({ course, request, onRequest }) {
           role="status"
           className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-emerald-50 px-4 font-semibold text-emerald-800"
         >
-          <Check className="size-4" aria-hidden="true" />{" "}
+          <Check className="size-4" aria-hidden="true" />
           {request.status === "active"
             ? "Active enrollment"
             : "Enrollment approved"}
@@ -245,17 +297,21 @@ function EnrollmentCard({ course, request, onRequest }) {
       ) : (
         <button
           type="button"
-          disabled={Boolean(request) || !course.open}
+          disabled={submitting || Boolean(request) || !course.open}
           onClick={submitRequest}
           className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 font-semibold text-white hover:bg-blue-700 disabled:bg-slate-100 disabled:text-slate-700"
         >
           {request ? (
             <>
-              <Check className="size-4" aria-hidden="true" /> Request pending
+              <Check className="size-4" aria-hidden="true" />
+              {request.status === "pending"
+                ? "Request pending"
+                : `Request ${request.status}`}
             </>
           ) : (
             <>
-              <Plus className="size-4" aria-hidden="true" /> Request enrollment
+              <Plus className="size-4" aria-hidden="true" />
+              {submitting ? "Submitting…" : "Request enrollment"}
             </>
           )}
         </button>
@@ -266,6 +322,7 @@ function EnrollmentCard({ course, request, onRequest }) {
           {error}
         </p>
       )}
+
       {request ? (
         <Link
           to={studentEnrollmentsPath}
@@ -283,30 +340,47 @@ function EnrollmentCard({ course, request, onRequest }) {
   );
 }
 
-function CourseDetailsBody({ course, userId, preview }) {
-  const [request, setRequest] = useState(() =>
-    readEnrollmentRequests(userId, preview).find(
-      ({ courseId }) => courseId === course.id,
-    ),
-  );
+function CourseDetailsBody({ course, userId, preview, initialRequest }) {
+  const [request, setRequest] = useState(initialRequest);
+  const hasAccess = hasEnrollmentAccess(request);
+
+  async function enroll() {
+    const result = preview
+      ? requestEnrollment(userId, course.id, true)
+      : enrollmentForDisplay(await requestCourseEnrollment(course.id));
+
+    setRequest(result);
+  }
 
   return (
     <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,2.06fr)_minmax(0,1fr)]">
       <div className="min-w-0 space-y-5">
         <CourseOverview course={course} />
-        <CourseSyllabus
-          course={course}
-          hasAccess={hasEnrollmentAccess(request)}
-        />
+        {course.modules && (
+          <CourseSyllabus course={course} hasAccess={hasAccess} />
+        )}
       </div>
+
       <aside className="min-w-0 space-y-5">
-        <EnrollmentCard
-          course={course}
-          request={request}
-          onRequest={() =>
-            setRequest(requestEnrollment(userId, course.id, preview))
-          }
-        />
+        <EnrollmentCard course={course} request={request} onRequest={enroll} />
+
+        {!preview && hasAccess && (
+          <div className={`${panel} flex flex-wrap gap-4 p-4`}>
+            <Link
+              className={linkStyle}
+              to={`/student/lesson-viewer?courseId=${encodeURIComponent(course.id)}`}
+            >
+              Open Lesson Viewer
+            </Link>
+            <Link
+              className={linkStyle}
+              to={`/student/live-classes?courseId=${encodeURIComponent(course.id)}`}
+            >
+              Live Classes
+            </Link>
+          </div>
+        )}
+
         <section className={`${panel} p-5`}>
           <h2 className="text-base font-semibold">Course instructor</h2>
           <div className="mt-4 flex items-center gap-3">
@@ -327,8 +401,26 @@ export default function StudentCourseDetails() {
   const { courseId } = useParams();
   const { search } = useLocation();
   const userId = user?.id ?? user?.email ?? "student";
-  const course = catalogueCourse(userId, courseId);
   const preview = token === "demo-jwt-student";
+
+  const courseResult = useCourseFlow(
+    preview ? null : courseFlowPaths.detail(courseId),
+  );
+  const requestResult = useCourseFlow(
+    preview ? null : courseFlowPaths.enrollments,
+  );
+
+  const course = preview
+    ? catalogueCourse(userId, courseId)
+    : courseResult.data && courseForDisplay(courseResult.data);
+
+  const requests = preview
+    ? readEnrollmentRequests(userId, true)
+    : (requestResult.data ?? []).map(enrollmentForDisplay);
+
+  const initialRequest = requests.find((item) => item.courseId === courseId);
+  const loading = courseResult.loading || requestResult.loading;
+  const error = courseResult.error || requestResult.error;
 
   return (
     <div className="space-y-4 text-sm text-slate-900 xl:px-2">
@@ -336,12 +428,20 @@ export default function StudentCourseDetails() {
         <ArrowLeft className="size-4" aria-hidden="true" /> Back to Course
         Catalogue
       </Link>
-      {course ? (
+
+      {loading ? (
+        <p role="status">Loading course details…</p>
+      ) : error ? (
+        <p role="alert" className="text-red-800">
+          {error}
+        </p>
+      ) : course ? (
         <CourseDetailsBody
           key={`${userId}:${course.id}:${preview}`}
           course={course}
           userId={userId}
           preview={preview}
+          initialRequest={initialRequest}
         />
       ) : (
         <section className={`${panel} p-6`}>

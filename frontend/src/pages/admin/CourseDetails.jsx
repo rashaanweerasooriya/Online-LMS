@@ -1,15 +1,16 @@
-import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Plus, X } from 'lucide-react';
-import courseService, { AVAILABLE_INSTRUCTORS } from '../../services/courseService';
-import LoadingSpinner from '../../components/project-specific/LoadingSpinner';
-import ErrorAlert from '../../components/project-specific/ErrorAlert';
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { ArrowLeft, Plus, X } from "lucide-react";
+import courseService from "../../services/courseService";
+import useCourseFlow from "../../hooks/useCourseFlow";
+import LoadingSpinner from "../../components/project-specific/LoadingSpinner";
+import ErrorAlert from "../../components/project-specific/ErrorAlert";
 
 const STATUS_STYLES = {
-  Active: 'bg-emerald-50 text-emerald-700',
-  Draft: 'bg-amber-50 text-amber-700',
-  Archived: 'bg-slate-100 text-slate-600',
-  Published: 'bg-emerald-50 text-emerald-700',
+  Active: "bg-emerald-50 text-emerald-700",
+  Draft: "bg-amber-50 text-amber-700",
+  Archived: "bg-slate-100 text-slate-600",
+  Published: "bg-emerald-50 text-emerald-700",
 };
 
 export default function CourseDetails() {
@@ -18,22 +19,28 @@ export default function CourseDetails() {
 
   const [course, setCourse] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [error, setError] = useState("");
   const [togglingStatus, setTogglingStatus] = useState(false);
 
   // Assign Instructor Modal
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [selectedInstructorId, setSelectedInstructorId] = useState('');
+  const [selectedInstructorId, setSelectedInstructorId] = useState("");
   const [assigning, setAssigning] = useState(false);
+  const instructorList = useCourseFlow(
+    showAssignModal
+      ? "/admin/users?role=INSTRUCTOR&status=ACTIVE&limit=100"
+      : null,
+  );
+  const availableInstructors = instructorList.data?.users ?? [];
 
   const loadCourse = async () => {
     try {
       setLoading(true);
-      setError('');
+      setError("");
       const data = await courseService.getCourseById(id);
       setCourse(data);
     } catch (err) {
-      setError(err?.message || 'Unable to load course details.');
+      setError(err?.message || "Unable to load course details.");
     } finally {
       setLoading(false);
     }
@@ -45,29 +52,34 @@ export default function CourseDetails() {
 
   const handleToggleArchive = async () => {
     if (!course) return;
-    const nextStatus = course.status === 'Archived' ? 'Active' : 'Archived';
+    const nextStatus = course.status === "Archived" ? "Active" : "Archived";
     try {
       setTogglingStatus(true);
-      const updated = await courseService.updateCourseStatus(course.id, nextStatus);
+      const updated = await courseService.updateCourseStatus(
+        course.id,
+        nextStatus,
+      );
       setCourse(updated);
     } catch (err) {
-      setError(err?.message || 'Failed to update course status.');
+      setError(err?.message || "Failed to update course status.");
     } finally {
       setTogglingStatus(false);
     }
   };
 
   const handleAssignInstructor = async () => {
-    const inst = AVAILABLE_INSTRUCTORS.find((i) => i.id === selectedInstructorId);
+    const inst = availableInstructors.find(
+      (i) => String(i.id) === selectedInstructorId,
+    );
     if (!inst) return;
     try {
       setAssigning(true);
       const updated = await courseService.assignInstructor(course.id, inst);
       setCourse(updated);
-      setSelectedInstructorId('');
+      setSelectedInstructorId("");
       setShowAssignModal(false);
     } catch (err) {
-      setError(err?.message || 'Failed to assign instructor.');
+      setError(err?.message || "Failed to assign instructor.");
     } finally {
       setAssigning(false);
     }
@@ -75,45 +87,50 @@ export default function CourseDetails() {
 
   const handleRemoveInstructor = async (instructorId) => {
     try {
-      const updated = await courseService.removeInstructor(course.id, instructorId);
+      const updated = await courseService.removeInstructor(
+        course.id,
+        instructorId,
+      );
       setCourse(updated);
     } catch (err) {
-      setError(err?.message || 'Failed to remove instructor.');
+      setError(err?.message || "Failed to remove instructor.");
     }
   };
 
   if (loading) return <LoadingSpinner message="Loading course details..." />;
-  if (error && !course) return <ErrorAlert message={error} onRetry={loadCourse} />;
+  if (error && !course)
+    return <ErrorAlert message={error} onRetry={loadCourse} />;
 
-  const unassignedInstructors = AVAILABLE_INSTRUCTORS.filter(
-    (inst) => !(course.instructors || []).some((assigned) => assigned.id === inst.id)
+  const unassignedInstructors = availableInstructors.filter(
+    (inst) =>
+      !(course.instructors || []).some((assigned) => assigned.id === inst.id),
   );
 
   const pricingText =
-    course.enrollmentType === 'Free' || Number(course.fee) === 0
-      ? 'Free Enrollment'
+    course.enrollmentType === "Free" || Number(course.fee) === 0
+      ? "Free Enrollment"
       : `Paid: LKR ${Number(course.fee).toLocaleString()}`;
 
   const kpiCards = [
     {
-      label: 'Enrolled Students',
+      label: "Enrolled Students",
       value: (course.enrolledCount ?? 0).toLocaleString(),
       subtext: `${course.pendingApprovals ?? 0} pending approvals`,
     },
     {
-      label: 'Modules & Lessons',
+      label: "Modules & Lessons",
       value: `${course.modulesCount ?? 0} / ${course.lessonsCount ?? 0}`,
       subtext: `${course.totalHours ?? 0} total learning hours`,
     },
     {
-      label: 'Avg Completion Rate',
+      label: "Avg Completion Rate",
       value: `${course.completionRate ?? 0}%`,
       subtext: `${course.certificatesIssued ?? 0} certificates issued`,
     },
     {
-      label: 'Course Revenue',
+      label: "Course Revenue",
       value: `LKR ${Number(course.revenue ?? 0).toLocaleString()}`,
-      subtext: 'Verified enrollments',
+      subtext: "Verified enrollments",
     },
   ];
 
@@ -144,13 +161,15 @@ export default function CourseDetails() {
           ) : (
             <div
               className={`flex h-20 w-32 shrink-0 flex-col items-center justify-center rounded-xl px-2 text-center text-white ${
-                course.badgeBg || 'bg-blue-600'
+                course.badgeBg || "bg-blue-600"
               }`}
             >
               <span className="text-xs font-semibold">
                 {course.coverTitle || course.code}
               </span>
-              <span className="mt-0.5 text-[10px] text-white/80">{course.id}</span>
+              <span className="mt-0.5 text-[10px] text-white/80">
+                {course.id}
+              </span>
             </div>
           )}
 
@@ -165,13 +184,15 @@ export default function CourseDetails() {
               </span>
               <span
                 className={`inline-flex rounded-full px-2.5 py-0.5 font-medium ${
-                  STATUS_STYLES[course.status] || 'bg-slate-100 text-slate-600'
+                  STATUS_STYLES[course.status] || "bg-slate-100 text-slate-600"
                 }`}
               >
                 {course.status}
               </span>
               <span>• {course.organization}</span>
-              <span className="font-medium text-slate-700">• {pricingText}</span>
+              <span className="font-medium text-slate-700">
+                • {pricingText}
+              </span>
             </div>
           </div>
         </div>
@@ -184,10 +205,10 @@ export default function CourseDetails() {
             className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-60"
           >
             {togglingStatus
-              ? 'Updating...'
-              : course.status === 'Archived'
-              ? 'Restore Course'
-              : 'Archive Course'}
+              ? "Updating..."
+              : course.status === "Archived"
+                ? "Restore Course"
+                : "Archive Course"}
           </button>
 
           <button
@@ -237,19 +258,23 @@ export default function CourseDetails() {
             </div>
             <div>
               <dt className="text-xs text-slate-400">Duration</dt>
-              <dd className="mt-1 font-medium text-slate-800">{course.duration}</dd>
+              <dd className="mt-1 font-medium text-slate-800">
+                {course.duration}
+              </dd>
             </div>
             <div>
               <dt className="text-xs text-slate-400">Enrollment Model</dt>
               <dd className="mt-1 font-medium text-slate-800">
-                {course.enrollmentType === 'Free'
-                  ? 'Free Enrollment'
+                {course.enrollmentType === "Free"
+                  ? "Free Enrollment"
                   : `Paid (LKR ${Number(course.fee).toLocaleString()})`}
               </dd>
             </div>
             <div>
               <dt className="text-xs text-slate-400">Created On</dt>
-              <dd className="mt-1 font-medium text-slate-800">{course.createdOn}</dd>
+              <dd className="mt-1 font-medium text-slate-800">
+                {course.createdOn}
+              </dd>
             </div>
           </dl>
         </div>
@@ -262,7 +287,10 @@ export default function CourseDetails() {
             </h2>
             <button
               type="button"
-              onClick={() => setShowAssignModal(true)}
+              onClick={() => {
+                setSelectedInstructorId("");
+                setShowAssignModal(true);
+              }}
               className="inline-flex h-8 items-center gap-1 rounded-lg bg-blue-600 px-3 text-xs font-medium text-white transition hover:bg-blue-700"
             >
               <Plus className="h-3.5 w-3.5" />
@@ -290,7 +318,7 @@ export default function CourseDetails() {
                         {inst.name}
                       </p>
                       <p className="truncate text-xs text-slate-500">
-                        {inst.roleTitle || 'Instructor'} • {inst.qualification}
+                        {inst.roleTitle || "Instructor"} • {inst.qualification}
                       </p>
                     </div>
                   </div>
@@ -316,7 +344,7 @@ export default function CourseDetails() {
             Course Modules Summary
           </h2>
           <span className="text-xs text-slate-400">
-            {course.modulesCount ?? modules.length} modules •{' '}
+            {course.modulesCount ?? modules.length} modules •{" "}
             {course.lessonsCount ?? 0} published lessons
           </span>
         </div>
@@ -335,7 +363,10 @@ export default function CourseDetails() {
             <tbody className="divide-y divide-slate-100">
               {modules.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-10 text-center text-sm text-slate-500">
+                  <td
+                    colSpan={5}
+                    className="py-10 text-center text-sm text-slate-500"
+                  >
                     No modules have been published for this course yet.
                   </td>
                 </tr>
@@ -348,12 +379,17 @@ export default function CourseDetails() {
                     <td className="px-4 py-3.5 text-slate-600">
                       {mod.lessons} Lessons
                     </td>
-                    <td className="px-4 py-3.5 text-slate-600">{mod.assessments}</td>
-                    <td className="px-4 py-3.5 text-slate-600">{mod.duration}</td>
+                    <td className="px-4 py-3.5 text-slate-600">
+                      {mod.assessments}
+                    </td>
+                    <td className="px-4 py-3.5 text-slate-600">
+                      {mod.duration}
+                    </td>
                     <td className="py-3.5 pl-4 pr-5">
                       <span
                         className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                          STATUS_STYLES[mod.status] || 'bg-slate-100 text-slate-600'
+                          STATUS_STYLES[mod.status] ||
+                          "bg-slate-100 text-slate-600"
                         }`}
                       >
                         {mod.status}
@@ -390,9 +426,17 @@ export default function CourseDetails() {
             </div>
 
             <div className="mt-4">
-              {unassignedInstructors.length === 0 ? (
+              {instructorList.loading ? (
+                <p role="status" className="text-xs text-slate-500">
+                  Loading instructors…
+                </p>
+              ) : instructorList.error ? (
+                <p role="alert" className="text-xs text-red-700">
+                  {instructorList.error}
+                </p>
+              ) : unassignedInstructors.length === 0 ? (
                 <p className="rounded-lg bg-slate-50 p-3 text-xs text-slate-500">
-                  All available instructors are already assigned to this course.
+                  No active instructors are available to assign.
                 </p>
               ) : (
                 <select
@@ -403,7 +447,8 @@ export default function CourseDetails() {
                   <option value="">Choose an instructor...</option>
                   {unassignedInstructors.map((inst) => (
                     <option key={inst.id} value={inst.id}>
-                      {inst.name} — {inst.qualification}
+                      {inst.name}
+                      {inst.qualification ? ` — ${inst.qualification}` : ""}
                     </option>
                   ))}
                 </select>
@@ -424,7 +469,7 @@ export default function CourseDetails() {
                 onClick={handleAssignInstructor}
                 className="h-9 rounded-lg bg-blue-600 px-4 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
               >
-                {assigning ? 'Assigning...' : 'Assign'}
+                {assigning ? "Assigning..." : "Assign"}
               </button>
             </div>
           </div>

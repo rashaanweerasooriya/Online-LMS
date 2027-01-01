@@ -197,8 +197,6 @@ function ScheduleEditor({
 
   const originalIsPast = original && classStatus(original) === "Completed";
 
-  const keepRecording = Boolean(originalIsPast || original?.recordingUrl);
-
   const courseName =
     courses.find(({ id }) => id === courseId)?.title ?? "Course unavailable";
 
@@ -421,18 +419,6 @@ function ScheduleEditor({
                 placeholder="Tell students what to prepare for this session."
               />
             </FormField>
-
-            {keepRecording && (
-              <FormField label="Recording link (optional)">
-                <input
-                  className={field}
-                  name="recordingUrl"
-                  type="url"
-                  defaultValue={original?.recordingUrl}
-                  placeholder="https://"
-                />
-              </FormField>
-            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 px-6 py-4">

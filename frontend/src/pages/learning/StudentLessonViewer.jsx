@@ -9,6 +9,7 @@ import {
   Video,
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
+import EnrolledLessonViewer from "./EnrolledLessonViewer";
 import { useAuth } from "../../context/AuthContext";
 import {
   classStatus,
@@ -29,6 +30,7 @@ const classDate = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
 });
+
 const assetUrl = (file) => `${import.meta.env.BASE_URL}demo-materials/${file}`;
 
 function lessonVideoSource(value) {
@@ -53,6 +55,7 @@ function lessonVideoSource(value) {
         link: url.href,
       };
     }
+
     return /\.(mp4|webm|ogg|ogv)$/i.test(url.pathname)
       ? { file: url.href, link: url.href }
       : { link: url.href };
@@ -67,41 +70,43 @@ function LessonPlayer({ lesson, videoUrl }) {
   const file = videoUrl ?? linkedVideo?.file;
 
   if (file || linkedVideo?.embed) {
-    return playing ? (
-      file ? (
-        <video
-          className="aspect-video w-full rounded-xl bg-slate-950"
-          controls
-          autoPlay
-          playsInline
-          aria-label={`Lesson video: ${lesson.title}`}
-          src={file}
-        />
-      ) : (
-        <iframe
-          className="aspect-video w-full rounded-xl bg-slate-950"
-          title={lesson.title}
-          src={`${linkedVideo.embed}?autoplay=1`}
-          allow="autoplay; encrypted-media"
-          allowFullScreen
-        />
-      )
+    if (!playing) {
+      return (
+        <button
+          type="button"
+          onClick={() => setPlaying(true)}
+          className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl bg-[linear-gradient(145deg,#0b1326_0%,#062b70_54%,#0b1222_100%)] text-[13px]! text-blue-100 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+        >
+          <span className="grid size-14 place-items-center rounded-full border border-white/25 bg-white/10">
+            <Play
+              className="size-5 translate-x-0.5 fill-current text-white"
+              aria-hidden="true"
+            />
+          </span>
+          {linkedVideo || !lesson.previewFile
+            ? "Play lesson video"
+            : "Play lesson preview"}
+        </button>
+      );
+    }
+
+    return file ? (
+      <video
+        className="aspect-video w-full rounded-xl bg-slate-950"
+        controls
+        autoPlay
+        playsInline
+        aria-label={`Lesson video: ${lesson.title}`}
+        src={file}
+      />
     ) : (
-      <button
-        type="button"
-        onClick={() => setPlaying(true)}
-        className="flex aspect-video w-full flex-col items-center justify-center gap-3 rounded-xl bg-[linear-gradient(145deg,#0b1326_0%,#062b70_54%,#0b1222_100%)] text-[13px]! text-blue-100 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-      >
-        <span className="grid size-14 place-items-center rounded-full border border-white/25 bg-white/10">
-          <Play
-            className="size-5 translate-x-0.5 fill-current text-white"
-            aria-hidden="true"
-          />
-        </span>
-        {linkedVideo || !lesson.previewFile
-          ? "Play lesson video"
-          : "Play lesson preview"}
-      </button>
+      <iframe
+        className="aspect-video w-full rounded-xl bg-slate-950"
+        title={lesson.title}
+        src={`${linkedVideo.embed}?autoplay=1`}
+        allow="autoplay; encrypted-media"
+        allowFullScreen
+      />
     );
   }
 
@@ -129,8 +134,8 @@ function LessonPlayer({ lesson, videoUrl }) {
   return (
     <div className="rounded-xl border border-slate-200 bg-slate-50 p-5">
       <h3 className="flex items-center gap-2 font-semibold">
-        <FileText className="size-4 text-blue-700" aria-hidden="true" /> Reading
-        lesson
+        <FileText className="size-4 text-blue-700" aria-hidden="true" />
+        Reading lesson
       </h3>
       {lesson.reading?.length ? (
         <ol className="mt-3 list-decimal space-y-2 pl-5 leading-6 text-slate-700">
@@ -165,6 +170,7 @@ function useLessonUploads(userId, courseId, lessonId, preview) {
     studentLessonMaterials(userId, courseId, lessonId, preview)
       .then((materials) => {
         if (!active) return;
+
         const files = materials.map(({ owner, id, title, file, fileName }) => {
           const extension = fileName?.split(".").pop().toLowerCase();
           const url = URL.createObjectURL(
@@ -172,7 +178,9 @@ function useLessonUploads(userId, courseId, lessonId, preview) {
               ? new Blob([file], { type: mediaType[extension] })
               : file,
           );
+
           urls.push(url);
+
           return {
             id: `${owner}:${id}`,
             name: title,
@@ -181,15 +189,17 @@ function useLessonUploads(userId, courseId, lessonId, preview) {
             extension,
           };
         });
+
         setLoaded({ lessonId, files });
       })
       .catch(() => {
-        if (active)
+        if (active) {
           setLoaded({
             lessonId,
             files: [],
             error: "Uploaded materials could not be loaded in this browser.",
           });
+        }
       });
 
     return () => {
@@ -218,11 +228,13 @@ function LessonResources({ resources, error }) {
           {resources.length === 1 ? "file" : "files"}
         </p>
       </header>
+
       {error && (
         <p role="status" className="px-5 py-3 text-slate-600">
           {error}
         </p>
       )}
+
       {resources.length ? (
         <ul className="divide-y divide-slate-200">
           {resources.map(({ id, name, fileName, extension, url, demo }) => (
@@ -267,6 +279,7 @@ function LessonResources({ resources, error }) {
           No downloadable resources for this lesson.
         </p>
       )}
+
       {pdf && (
         <div className="space-y-3 border-t border-slate-200 px-5 py-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -311,10 +324,12 @@ function CourseOutline({ modules, selectedId, completed, percent, onSelect }) {
       <h2 id="viewer-outline" className="text-[15px] font-semibold">
         Course Content
       </h2>
+
       <div className="mt-3 flex items-center justify-between">
         <span className="text-xs text-slate-600">Your progress</span>
         <span className="font-semibold">{percent}%</span>
       </div>
+
       <div
         role="progressbar"
         aria-label="Your progress"
@@ -328,6 +343,7 @@ function CourseOutline({ modules, selectedId, completed, percent, onSelect }) {
           style={{ width: `${percent}%` }}
         />
       </div>
+
       <div className="mt-4 space-y-4">
         {modules.map(({ id, title, lessons }) => (
           <section key={id}>
@@ -343,6 +359,7 @@ function CourseOutline({ modules, selectedId, completed, percent, onSelect }) {
                       ? Play
                       : FileText;
                   const publishTime = Date.parse(item.publishAt);
+
                   return (
                     <li key={item.id}>
                       {item.availability === "published" ? (
@@ -350,7 +367,9 @@ function CourseOutline({ modules, selectedId, completed, percent, onSelect }) {
                           type="button"
                           aria-current={selected ? "true" : undefined}
                           onClick={() => onSelect(item.id)}
-                          className={`flex min-h-[36px] w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px]! font-normal! text-blue-700 ${selected ? "bg-[#ecf5fd]" : "hover:bg-slate-50"}`}
+                          className={`flex min-h-[36px] w-full items-center gap-2 rounded-xl px-2.5 py-2 text-left text-[13px]! font-normal! text-blue-700 ${
+                            selected ? "bg-[#ecf5fd]" : "hover:bg-slate-50"
+                          }`}
                         >
                           <Icon
                             className={`size-3.5 shrink-0 ${Icon === Play ? "fill-current" : ""}`}
@@ -395,18 +414,22 @@ function CourseLessons({ course, userId, preview, lessonId, onSelect }) {
     completedLessonIds(userId, course.id, preview),
   );
   const [error, setError] = useState("");
+
   const lessons = course.modules
     .flatMap((module) => module.lessons)
     .filter(({ availability }) => availability === "published");
+
   const requested = lessons.find(({ id }) => id === lessonId);
   const lesson = requested ?? lessons[0];
   const nextLesson = lesson && lessons[lessons.indexOf(lesson) + 1];
+
   const { files, error: materialsError } = useLessonUploads(
     userId,
     course.id,
     lesson?.id,
     preview,
   );
+
   const demoResources = (lesson?.resources ?? []).map(({ file, name }) => ({
     id: file,
     name,
@@ -415,25 +438,28 @@ function CourseLessons({ course, userId, preview, lessonId, onSelect }) {
     url: assetUrl(file),
     demo: true,
   }));
+
   const resources = [...files, ...demoResources];
   const uploadedVideo = files.find(
     ({ extension }) => extension === "mp4" || extension === "webm",
   );
+
   const videoUrl =
     uploadedVideo?.url ??
     (lesson?.previewFile && !lessonVideoSource(lesson.videoUrl)
       ? assetUrl(lesson.previewFile)
       : undefined);
+
+  const completedCount = lessons.filter(({ id }) =>
+    completed.includes(id),
+  ).length;
   const progress = lessons.length
-    ? Math.round(
-        (lessons.filter(({ id }) => completed.includes(id)).length /
-          lessons.length) *
-          100,
-      )
+    ? Math.round((completedCount / lessons.length) * 100)
     : 0;
 
   function markComplete() {
     setError("");
+
     try {
       setCompleted(
         completeStudentLesson(userId, course.id, lesson.id, preview),
@@ -459,6 +485,7 @@ function CourseLessons({ course, userId, preview, lessonId, onSelect }) {
             That lesson is unavailable.
           </p>
         )}
+
         {lesson ? (
           <>
             <section className={`${panel} p-5`} aria-labelledby="active-lesson">
@@ -473,11 +500,13 @@ function CourseLessons({ course, userId, preview, lessonId, onSelect }) {
               <p className="mt-1 text-xs text-slate-600">
                 {lesson.duration} min
               </p>
+
               {lesson.description && (
                 <p className="mt-3 max-w-[34rem] leading-5 text-slate-600">
                   {lesson.description}
                 </p>
               )}
+
               <div className="mt-4 flex flex-wrap gap-2.5">
                 <button
                   type="button"
@@ -490,6 +519,7 @@ function CourseLessons({ course, userId, preview, lessonId, onSelect }) {
                     ? "Completed"
                     : "Mark complete"}
                 </button>
+
                 {nextLesson && (
                   <button
                     type="button"
@@ -500,12 +530,14 @@ function CourseLessons({ course, userId, preview, lessonId, onSelect }) {
                   </button>
                 )}
               </div>
+
               {error && (
                 <p role="alert" className="mt-3 text-red-800">
                   {error}
                 </p>
               )}
             </section>
+
             <LessonResources
               key={lesson.id}
               resources={resources}
@@ -518,6 +550,7 @@ function CourseLessons({ course, userId, preview, lessonId, onSelect }) {
           </p>
         )}
       </div>
+
       <CourseOutline
         modules={course.modules}
         selectedId={lesson?.id}
@@ -529,11 +562,12 @@ function CourseLessons({ course, userId, preview, lessonId, onSelect }) {
   );
 }
 
-export default function StudentLessonViewer() {
+function DemoLessonViewer() {
   const { user, token } = useAuth();
   const userId = user?.id ?? user?.email ?? "student";
   const preview = token === "demo-jwt-student";
   const [params, setParams] = useSearchParams();
+
   const courses = studentLessonCourses(userId, preview);
   const courseId = params.get("courseId");
   const course = studentLessonCourse(
@@ -541,6 +575,7 @@ export default function StudentLessonViewer() {
     courseId ?? courses[0]?.id,
     preview,
   );
+
   const classId = params.get("classId");
   const session =
     course && classId
@@ -558,6 +593,7 @@ export default function StudentLessonViewer() {
         <p className="text-slate-600">
           {course?.title ?? "Choose a course to resume learning."}
         </p>
+
         {courses.length > 0 && (
           <div className="relative w-[273px] max-w-full">
             <select
@@ -584,6 +620,7 @@ export default function StudentLessonViewer() {
           </div>
         )}
       </div>
+
       {session?.meetingUrl && (
         <section
           className={`${panel} flex flex-wrap items-center justify-between gap-3 px-5 py-3`}
@@ -600,6 +637,7 @@ export default function StudentLessonViewer() {
           </a>
         </section>
       )}
+
       {course ? (
         <CourseLessons
           key={`${userId}:${preview}:${course.id}`}
@@ -631,5 +669,15 @@ export default function StudentLessonViewer() {
         </section>
       )}
     </div>
+  );
+}
+
+export default function StudentLessonViewer() {
+  const { token } = useAuth();
+
+  return token === "demo-jwt-student" ? (
+    <DemoLessonViewer />
+  ) : (
+    <EnrolledLessonViewer Player={LessonPlayer} />
   );
 }

@@ -4,6 +4,7 @@ import { CalendarDays, Clock, Play, Video } from "lucide-react";
 
 import { Link, useSearchParams } from "react-router-dom";
 
+import useCourseFlow from "../../hooks/useCourseFlow";
 import { useAuth } from "../../context/AuthContext";
 
 import {
@@ -35,7 +36,7 @@ const statusStyles = {
   Completed: "bg-slate-100 text-slate-700",
 };
 
-function StudentClassCard({ item, status }) {
+function StudentClassCard({ item, status, preview }) {
   const { date, time } = formatLiveClassDate(item);
 
   const [day, month] = dateBadge.format(classStart(item)).split(" ");
@@ -96,7 +97,18 @@ function StudentClassCard({ item, status }) {
           </Link>
         )}
 
+        {completed && !preview && (
+          <Link
+            to={`/student/live-classes/${encodeURIComponent(item.id)}/recordings`}
+            className={action}
+          >
+            <Play className="size-4" />
+            View recordings
+          </Link>
+        )}
+
         {completed &&
+          preview &&
           (item.recordingUrl ? (
             <a
               href={item.recordingUrl}
@@ -142,7 +154,11 @@ export default function StudentLiveClasses() {
     };
   }, []);
 
-  const classes = readStudentLiveClasses(userId, token === "demo-jwt-student");
+  const preview = token === "demo-jwt-student";
+  const { data, loading, error } = useCourseFlow(
+    preview ? null : "/student/learning/live-classes",
+  );
+  const classes = preview ? readStudentLiveClasses(userId, true) : (data ?? []);
 
   const courses = new Map(
     classes.map(({ courseId, courseTitle }) => [courseId, courseTitle]),
@@ -152,7 +168,7 @@ export default function StudentLiveClasses() {
 
   const requestedCourseId = params.get("courseId");
 
-  const courseId = courses.has(requestedCourseId) ? requestedCourseId : "";
+  const courseId = requestedCourseId ?? "";
 
   const visible = classes
     .map((item) => ({
@@ -235,6 +251,9 @@ export default function StudentLiveClasses() {
           className="h-10 w-64 max-w-full rounded-lg border border-slate-200 bg-white px-3 font-medium focus-visible:outline-2 focus-visible:outline-blue-600"
         >
           <option value="">All courses</option>
+          {courseId && !courses.has(courseId) && (
+            <option value={courseId}>Selected course</option>
+          )}
 
           {[...courses].map(([id, name]) => (
             <option key={id} value={id}>
@@ -244,10 +263,21 @@ export default function StudentLiveClasses() {
         </select>
       )}
 
-      {visible.length ? (
+      {loading ? (
+        <p role="status">Loading live classes…</p>
+      ) : error ? (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      ) : visible.length ? (
         <div className="grid gap-5 xl:grid-cols-2">
           {visible.map(({ item, status }) => (
-            <StudentClassCard key={item.listKey} item={item} status={status} />
+            <StudentClassCard
+              key={item.listKey}
+              item={item}
+              status={status}
+              preview={preview}
+            />
           ))}
         </div>
       ) : (

@@ -1,3 +1,4 @@
+const { staffScope } = require("./learningAccess");
 const moduleRepository = require("../repositories/moduleRepository");
 
 class ModuleError extends Error {
@@ -136,7 +137,7 @@ function reorder(courseId, body) {
 
 module.exports = {
   ModuleError,
-  listCourses: moduleRepository.listCourses,
+  listCourses: (user) => moduleRepository.listCourses(staffScope(user)),
   list,
   detail,
   create,

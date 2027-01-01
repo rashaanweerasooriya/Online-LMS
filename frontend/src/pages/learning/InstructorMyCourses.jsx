@@ -1,6 +1,7 @@
 import { ArrowRight, BookOpen, Layers } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import useCourseFlow from "../../hooks/useCourseFlow";
 import {
   courseContentUrl,
   readCourseContent,
@@ -20,9 +21,14 @@ export default function InstructorMyCourses() {
   const { user, token } = useAuth();
   const demo = token === "demo-jwt-instructor";
   const instructorId = user?.id;
+  const { data, error, loading } = useCourseFlow(demo ? null : "/courses");
   const assignments = demo
     ? getDemoInstructorCourses(instructorId)
-    : user?.assignedCourses;
+    : (data ?? []).map((course) => ({
+        ...course,
+        category: course.category?.name,
+        canManageContent: true,
+      }));
   const courses = new Map(
     (Array.isArray(assignments) ? assignments : [])
       .filter((course) => course?.id && course?.title)
@@ -38,7 +44,13 @@ export default function InstructorMyCourses() {
   return (
     <div className="space-y-5 text-sm text-slate-900">
       <p className="text-slate-600">Courses and modules assigned to you.</p>
-      {courses.size === 0 ? (
+      {loading ? (
+        <p role="status">Loading assigned courses…</p>
+      ) : error ? (
+        <p role="alert" className="text-red-700">
+          {error}
+        </p>
+      ) : courses.size === 0 ? (
         <section className={`${card} p-5`}>
           <h2 className="text-base font-semibold">No assigned courses</h2>
           <p className="mt-1 text-slate-600">
@@ -79,7 +91,9 @@ export default function InstructorMyCourses() {
                   ) : (
                     <ul className="mt-2 divide-y divide-slate-100">
                       {modules.map((module) => {
-                        const count = lessonCount(module.lessons);
+                        const count = lessonCount(
+                          module.lessons ?? module._count?.lessons,
+                        );
                         return (
                           <li
                             key={module.id}

@@ -1,8 +1,29 @@
 const prisma = require("../config/database");
+const { published } = require("../services/learningAccess");
 
-async function listCourses() {
+async function listCourses(where) {
   return prisma.course.findMany({
-    select: { id: true, title: true },
+    where,
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      status: true,
+      category: { select: { name: true } },
+      modules: {
+        orderBy: { position: "asc" },
+        select: {
+          id: true,
+          title: true,
+          _count: { select: { lessons: { where: published() } } },
+        },
+      },
+      _count: {
+        select: {
+          enrollments: { where: { status: { in: ["ACTIVE", "COMPLETED"] } } },
+        },
+      },
+    },
     orderBy: [{ title: "asc" }, { id: "asc" }],
   });
 }
@@ -19,7 +40,7 @@ async function findByCourse(courseId, client = prisma) {
 function withCourseLock(courseId, operation) {
   return prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw`
-      SELECT id FROM courses WHERE id = ${courseId} FOR UPDATE
+      SELECT id FROM \u0060Course\u0060 WHERE id = ${courseId} FOR UPDATE
     `;
 
     if (!rows.length) return null;

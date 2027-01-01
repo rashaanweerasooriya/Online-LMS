@@ -1,67 +1,52 @@
 const express = require("express");
+const { authenticate, authorize } = require("../middleware/authMiddleware");
+const { sendSuccess } = require("../utils/apiResponse");
 const service = require("../services/attendanceService");
 
 const router = express.Router();
+const staff = [authenticate, authorize("ADMIN", "INSTRUCTOR")];
+const student = [authenticate, authorize("STUDENT")];
 
-const base = "/attendance";
-
-const loopback = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
-
-router.use(base, (req, res, next) => {
-  if (
-    process.env.NODE_ENV !== "development" ||
-    process.env.LEARNING_LOCAL_MODE !== "true" ||
-    !loopback.has(req.socket.remoteAddress)
-  ) {
-    return res.status(503).json({
-      success: false,
-      message: "Attendance API requires local development mode.",
-    });
-  }
-
-  next();
+router.get("/attendance", ...staff, async (req, res) => {
+  return sendSuccess(res, await service.dashboard(req.user, req.query));
 });
 
-// View attendance dashboard
-router.get(base, async (req, res) => {
-  const data = await service.dashboard();
-
-  return res.json({
-    success: true,
-    data,
-  });
+router.get("/attendance/summary", ...staff, async (req, res) => {
+  return sendSuccess(res, await service.summary(req.user, req.query));
 });
 
-// Add student to course roster
-router.post(`${base}/courses/:courseId/students`, async (req, res) => {
-  const data = await service.addStudent(req.params.courseId, req.body);
-
-  return res.status(201).json({
-    success: true,
-    data,
-  });
+router.get("/attendance/courses/:courseId", ...staff, async (req, res) => {
+  const filters = { ...req.query, courseId: req.params.courseId };
+  return sendSuccess(res, await service.dashboard(req.user, filters));
 });
 
-// Save or update attendance
-router.put(`${base}/classes/:classId`, async (req, res) => {
-  const data = await service.save(req.params.classId, req.body);
-
-  return res.json({
-    success: true,
-    data,
-  });
+router.get("/attendance/classes/:classId", ...staff, async (req, res) => {
+  return sendSuccess(
+    res,
+    await service.dashboard(req.user, {}, req.params.classId),
+  );
 });
 
-// Error handling
-router.use((error, req, res, next) => {
-  if (!error.status) {
-    return next(error);
-  }
+router.post(
+  "/attendance/courses/:courseId/students",
+  ...staff,
+  async (req, res) => {
+    const data = await service.addStudent(
+      req.params.courseId,
+      req.body,
+      req.user,
+    );
+    return sendSuccess(res, data, "Student added to roster.", 201);
+  },
+);
 
-  return res.status(error.status).json({
-    success: false,
-    message: error.message,
-  });
+router.put("/attendance/classes/:classId", ...staff, async (req, res) => {
+  const data = await service.save(req.params.classId, req.body, req.user);
+  return sendSuccess(res, data, "Attendance saved.");
+});
+
+router.get("/student/learning/attendance", ...student, async (req, res) => {
+  return sendSuccess(res, await service.studentHistory(req.user, req.query));
 });
 
 module.exports = router;

@@ -1,182 +1,253 @@
+const { randomUUID } = require("node:crypto");
+const AppError = require("../utils/appError");
 const repository = require("../repositories/liveClassRepository");
 
-function fail(message, status = 400) {
-  throw Object.assign(new Error(message), { status });
+const sriLankaOffset = 330 * 60000;
+
+function staffCourse(user) {
+  return user.role === "INSTRUCTOR" ? { instructorId: user.id } : {};
 }
 
-function serialize(row) {
-  const local = new Date(
-    row.startsAt.getTime() + 330 * 60 * 1000,
-  ).toISOString();
-
-  const { module, ...values } = row;
-
+function studentCourse(user) {
   return {
-    ...values,
-    courseId: module.courseId,
-    courseTitle: module.course.title,
-    moduleTitle: module.title,
-    date: local.slice(0, 10),
-    time: local.slice(11, 16),
+    status: "PUBLISHED",
+    enrollments: {
+      some: { studentId: user.id, status: { in: ["ACTIVE", "COMPLETED"] } },
+    },
   };
 }
 
-function safeUrl(value, required) {
-  if (value == null || value === "") {
-    if (required) {
-      fail("Enter an HTTPS meeting link.");
-    }
-
-    return "";
+function numericId(value) {
+  if (
+    !["number", "string"].includes(typeof value) ||
+    !/^[1-9]\d*$/.test(String(value)) ||
+    Number(value) > 2147483647
+  ) {
+    throw new AppError("Use a valid numeric course ID.", 400);
   }
-
-  if (typeof value !== "string" || value.length > 4000) {
-    fail("Invalid URL.");
-  }
-
-  let url;
-
-  try {
-    url = new URL(value.trim());
-  } catch {
-    fail("Enter a valid HTTPS URL.");
-  }
-
-  if (url.protocol !== "https:" || url.username || url.password) {
-    fail("Enter a valid HTTPS URL.");
-  }
-
-  return url.href;
+  return Number(value);
 }
 
-async function validate(tx, body, old) {
-  if (!body || typeof body !== "object" || Array.isArray(body)) {
-    fail("Invalid schedule.");
+function statusOf(row, now) {
+  const start = row.startsAt.getTime();
+  if (now < start) return "scheduled";
+  return now < start + row.duration * 60000 ? "in-progress" : "completed";
+}
+
+function serialize(row, now = Date.now()) {
+  const stamp = new Date(row.startsAt.getTime() + sriLankaOffset).toISOString();
+  const { module, ...values } = row;
+  return {
+    ...values,
+    courseId: String(module.courseId),
+    courseTitle: module.course.title,
+    moduleTitle: module.title,
+    status: statusOf(row, now),
+    date: stamp.slice(0, 10),
+    time: stamp.slice(11, 16),
+  };
+}
+
+function httpsLink(value) {
+  try {
+    if (typeof value !== "string" || value.length > 4000) return "";
+    const url = new URL(value.trim());
+    return url.protocol === "https:" && !url.username && !url.password
+      ? url.href
+      : "";
+  } catch {
+    return "";
   }
+}
 
-  const { courseId, moduleId, topic, date, time } = body;
+function generatedMeetingUrl() {
+  const base = process.env.LEARNING_MEETING_BASE_URL;
+  if (!base) return "";
 
-  if (
-    typeof courseId !== "string" ||
-    typeof moduleId !== "string" ||
-    !courseId ||
-    !moduleId
-  ) {
-    fail("Select a course and module.");
-  }
+  const url = httpsLink(base);
+  if (!url) throw new AppError("Meeting link generation is unavailable.", 500);
 
-  const module = await repository.findModule(tx, courseId, moduleId);
+  const room = new URL(url);
+  room.pathname = `${room.pathname.replace(/\/+$/, "")}/lms-${randomUUID()}`;
+  return room.href;
+}
 
-  if (!module) {
-    fail("Selected module does not belong to this course.", 404);
-  }
-
-  if (typeof topic !== "string" || !topic.trim() || topic.trim().length > 120) {
-    fail("Enter a valid class topic.");
-  }
-
+function scheduleTime(date, time, old) {
   if (
     typeof date !== "string" ||
     typeof time !== "string" ||
     !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
     !/^\d{2}:\d{2}$/.test(time)
   ) {
-    fail("Enter a valid class date and time.");
+    throw new AppError("Enter a valid class date and time.", 400);
   }
 
-  const timestamp = Date.parse(`${date}T${time}:00+05:30`);
+  const local = `${date}T${time}`;
+  if (
+    old &&
+    new Date(old.startsAt.getTime() + sriLankaOffset)
+      .toISOString()
+      .slice(0, 16) === local
+  ) {
+    return old.startsAt;
+  }
 
+  const timestamp = Date.parse(`${local}:00+05:30`);
   if (
     !Number.isFinite(timestamp) ||
-    new Date(timestamp + 330 * 60000).toISOString().slice(0, 16) !==
-      `${date}T${time}`
+    new Date(timestamp + sriLankaOffset).toISOString().slice(0, 16) !== local
   ) {
-    fail("Invalid class date or time.");
+    throw new AppError("Invalid class date or time.", 400);
   }
 
-  if (timestamp <= Date.now() && timestamp !== old?.startsAt.getTime()) {
-    fail("Choose a future date and time.");
+  if (timestamp <= Date.now())
+    throw new AppError("Choose a future date and time.", 400);
+  return new Date(timestamp);
+}
+
+async function classValues(tx, body, scope, old) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    throw new AppError("Invalid schedule.", 400);
   }
 
-  const duration = Number(body.duration);
+  const previous = old ? serialize(old) : {};
+  const {
+    moduleId,
+    topic,
+    date,
+    time,
+    duration,
+    description = "",
+  } = { ...previous, ...body };
+  const courseId = numericId(body.courseId ?? previous.courseId);
 
-  if (!Number.isInteger(duration) || duration < 1 || duration > 1440) {
-    fail("Duration must be between 1 and 1440 minutes.");
+  if (old && old.module.courseId !== courseId) {
+    throw new AppError("Schedule a new class to use a different course.", 400);
   }
 
-  const description = body.description ?? "";
+  if (
+    typeof moduleId !== "string" ||
+    !moduleId ||
+    !(await repository.findModule(tx, courseId, moduleId, scope))
+  ) {
+    throw new AppError("Module not found in the selected course.", 404);
+  }
+
+  if (typeof topic !== "string" || !topic.trim() || topic.trim().length > 120) {
+    throw new AppError("Enter a valid class topic.", 400);
+  }
+
+  const minutes = Number(duration);
+  if (
+    !["string", "number"].includes(typeof duration) ||
+    !Number.isInteger(minutes) ||
+    minutes < 1 ||
+    minutes > 1440
+  ) {
+    throw new AppError("Duration must be between 1 and 1440 minutes.", 400);
+  }
 
   if (typeof description !== "string" || description.length > 10000) {
-    fail("Invalid description.");
+    throw new AppError("Invalid description.", 400);
+  }
+
+  const startsAt = scheduleTime(date, time, old);
+  const meeting = body.meetingUrl ?? old?.meetingUrl ?? "";
+  const recording = body.recordingUrl ?? old?.recordingUrl ?? "";
+  const meetingUrl =
+    meeting === ""
+      ? httpsLink(old?.meetingUrl) || generatedMeetingUrl()
+      : httpsLink(meeting);
+  const recordingUrl = httpsLink(recording);
+
+  if (!meetingUrl) throw new AppError("Enter a valid HTTPS meeting link.", 400);
+  if (recording !== "" && !recordingUrl) {
+    throw new AppError("Enter a valid HTTPS recording link.", 400);
   }
 
   return {
     moduleId,
     topic: topic.trim(),
-    startsAt: new Date(timestamp),
-    duration,
+    startsAt,
+    duration: minutes,
     description,
-
-    meetingUrl: safeUrl(body.meetingUrl ?? old?.meetingUrl, true),
-
-    recordingUrl: safeUrl(body.recordingUrl ?? old?.recordingUrl, false),
+    meetingUrl,
+    recordingUrl,
   };
 }
 
-async function list() {
-  const rows = await repository.list();
-
-  return rows.map(serialize);
-}
-
-async function detail(id) {
-  const row = await repository.detail(id);
-
-  if (!row) {
-    fail("Class not found.", 404);
+async function filteredClasses(scope, { when, courseId }) {
+  if (when !== undefined && !["upcoming", "past"].includes(when)) {
+    throw new AppError("Use upcoming or past as the when filter.", 400);
   }
 
+  const where = {
+    module: {
+      course: scope,
+      courseId: courseId === undefined ? undefined : numericId(courseId),
+    },
+  };
+
+  const rows = await repository.list(where);
+  const now = Date.now();
+  const classes = rows.map((row) => serialize(row, now));
+
+  if (when === "upcoming")
+    return classes.filter(({ status }) => status !== "completed");
+  if (when === "past")
+    return classes.filter(({ status }) => status === "completed").reverse();
+  return classes;
+}
+
+function list(user, query = {}) {
+  return filteredClasses(staffCourse(user), query);
+}
+
+async function listForStudent(user, query = {}) {
+  const classes = await filteredClasses(studentCourse(user), query);
+  return classes.map(({ meetingUrl, recordingUrl, ...item }) => ({
+    ...item,
+    listKey: item.id,
+  }));
+}
+
+async function detail(id, user) {
+  const row = await repository.detail(id, staffCourse(user));
+  if (!row) throw new AppError("Class not found.", 404);
   return serialize(row);
 }
 
-async function create(body) {
+async function create(body, user) {
+  const scope = staffCourse(user);
   const row = await repository.transaction(async (tx) => {
-    const data = await validate(tx, body);
-
+    const data = await classValues(tx, body, scope);
     return repository.create(tx, data);
   });
-
   return serialize(row);
 }
 
-async function update(id, body) {
+async function update(id, body, user) {
+  const scope = staffCourse(user);
   const row = await repository.transaction(async (tx) => {
-    const old = await repository.detail(id, tx);
-
-    if (!old) {
-      fail("Class not found.", 404);
-    }
-
-    const data = await validate(tx, body, old);
-
-    return repository.update(tx, id, data);
+    const old = await repository.detail(id, scope, tx);
+    if (!old) throw new AppError("Class not found.", 404);
+    const data = await classValues(tx, body, scope, old);
+    return repository.update(tx, id, data, scope);
   });
-
   return serialize(row);
 }
 
-async function remove(id) {
-  const result = await repository.remove(id);
-
-  if (!result.count) {
-    fail("Class not found.", 404);
-  }
+async function remove(id, user) {
+  const result = await repository.remove(id, staffCourse(user));
+  if (!result.count) throw new AppError("Class not found.", 404);
 }
 
 module.exports = {
   list,
+  listForStudent,
   detail,
   create,
   update,
   remove,
+  serialize,
 };

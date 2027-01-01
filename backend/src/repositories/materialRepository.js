@@ -25,7 +25,8 @@ const scoped = (courseId, id) => ({
   ...scope(courseId),
 });
 
-const decorate = (courseId, row) => row && { ...row, courseId };
+const decorate = (courseId, row) =>
+  row && { ...row, courseId: String(courseId) };
 
 function fail(message, status = 400) {
   throw Object.assign(new Error(message), { status });
